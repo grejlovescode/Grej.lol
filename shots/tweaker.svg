@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" font-family="'Segoe UI',system-ui,sans-serif">
+<defs><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1513"/><stop offset="1" stop-color="#0c0908"/></linearGradient>
+<radialGradient id="tg" cx=".8" cy="0" r="1.1"><stop offset="0" stop-color="#ff3a12" stop-opacity=".3"/><stop offset="1" stop-color="#ff3a12" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="500" fill="url(#tb)"/><rect width="800" height="500" fill="url(#tg)"/>
+<rect x="28" y="24" width="744" height="40" rx="10" fill="#000" opacity=".4"/>
+<circle cx="52" cy="44" r="12" fill="#ff3a12"/><path d="M45 44a7 7 0 1 1 3 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+<text x="76" y="50" fill="#fff" font-weight="600" font-size="17">GrejLabs Tweaker</text><text x="690" y="50" fill="#6b635e" font-size="14" font-family="monospace">v1.1.0</text>
+<g font-size="13" fill="#b9b1aa"><rect x="28" y="84" width="200" height="392" rx="12" fill="#000" opacity=".3"/>
+<rect x="40" y="98" width="176" height="34" rx="8" fill="#ff3a12"/><text x="58" y="120" fill="#fff" font-weight="600">System Tweaks</text>
+<text x="58" y="160">Services</text><text x="58" y="194">Debloater</text><text x="58" y="228">Network</text><text x="58" y="262">Restore Point</text></g>
+<g><rect x="252" y="84" width="520" height="392" rx="12" fill="#000" opacity=".28"/>
+<text x="276" y="120" fill="#fff" font-weight="600" font-size="16">System Tweaks</text>
+<g font-size="14" fill="#cfc8c2">
+<g transform="translate(276,146)"><text y="16">Kernel timer resolution</text><rect x="420" width="52" height="28" rx="14" fill="#ff3a12"/><circle cx="458" cy="14" r="10" fill="#fff"/></g>
+<g transform="translate(276,190)"><text y="16">Win32 priority separation</text><rect x="420" width="52" height="28" rx="14" fill="#ff3a12"/><circle cx="458" cy="14" r="10" fill="#fff"/></g>
+<g transform="translate(276,234)"><text y="16">Core parking</text><rect x="420" width="52" height="28" rx="14" fill="#3b3836"/><circle cx="434" cy="14" r="10" fill="#fff"/></g>
+<g transform="translate(276,278)"><text y="16">HPET / MSI mode</text><rect x="420" width="52" height="28" rx="14" fill="#ff3a12"/><circle cx="458" cy="14" r="10" fill="#fff"/></g>
+<g transform="translate(276,330)"><text y="14">Power plan tuning</text><rect x="0" y="26" width="472" height="8" rx="4" fill="#3b3836"/><rect x="0" y="26" width="330" height="8" rx="4" fill="#ff3a12"/></g>
+</g>
+<rect x="276" y="420" width="150" height="40" rx="10" fill="#ff3a12"/><text x="300" y="445" fill="#fff" font-weight="600" font-size="14">Apply tweaks</text>
+<rect x="440" y="420" width="130" height="40" rx="10" fill="none" stroke="#4a4541"/><text x="462" y="445" fill="#b9b1aa" font-size="14">Revert all</text></g>
+</svg>
