@@ -42,10 +42,10 @@ if (!calm) {
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; io.unobserve(e.target); decode(e.target._chars);
   }), { threshold: .6 });
-  for (const h of document.querySelectorAll('.top h2, .work > h2, .contact h2')) { h._chars = split(h); h._chars.forEach(c => c.dataset.g = pick()); io.observe(h); }
+  for (const h of document.querySelectorAll('.wrap h2, .panel h2')) { h._chars = split(h); h._chars.forEach(c => c.dataset.g = pick()); io.observe(h); }
 
   /* ---------- ASCII Reveal: screenshots arrive as text and resolve into the picture ---------- */
-  // Afterwards the text stays available as a lens under the pointer, and the shot tilts in 3D.
+  // Afterwards the text stays available as a lens under the pointer.
   for (const fig of document.querySelectorAll('#projects figure')) {
     const img = fig.querySelector('img'), shot = document.createElement('div'), cv = document.createElement('canvas');
     shot.className = 'shot'; cv.setAttribute('aria-hidden', 'true'); fig.replaceChildren(shot); shot.append(img, cv);
@@ -70,9 +70,7 @@ if (!calm) {
       fig.addEventListener('pointermove', e => {
         const r = fig.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         shot.style.setProperty('--mx', x * 100 + '%'); shot.style.setProperty('--my', y * 100 + '%');
-        shot.style.transform = `rotateY(${(x - .5) * 9}deg) rotateX(${(.5 - y) * 8}deg)`;
       });
-      fig.addEventListener('pointerleave', () => shot.style.transform = '');
     }
   }
 }
@@ -96,7 +94,7 @@ if (!calm && fine) {
       const el = (ptr.x !== cur._x || ptr.y !== cur._y || !(cur._n++ % 10)) ? (cur._x = ptr.x, cur._y = ptr.y, cur._el = document.elementFromPoint(ptr.x, ptr.y)) : cur._el;
       const m = !el ? '' : el.closest('.play') ? 'Play' : el.closest('a,button') ? 'link' : '';
       if (m !== mode) { mode = m; cur.dataset.m = m; label.textContent = m === 'link' ? '' : m; }
-      cur.classList.toggle('lite', !!el?.closest('.hero,.android,.kernel,.nav,#projects>*,.tile:not(.t-web):not(.t-more)'));
+      cur.classList.toggle('lite', !!el?.closest('.kernel .panel,.thumb,figure'));
     }
     requestAnimationFrame(moveCur);
   };

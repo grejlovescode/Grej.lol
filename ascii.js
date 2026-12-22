@@ -10,7 +10,7 @@ function picture(img, W, H, cw = 7) {
   sx.imageSmoothingQuality = 'high'; sx.drawImage(img, (cols - iw * k / cw) / 2, (rows - ih * k / ch) / 2, iw * k / cw, ih * k / ch);
   let d; try { d = sx.getImageData(0, 0, cols, rows).data; } catch { return null; }
   const dpr = Math.min(devicePixelRatio || 1, 2), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
-  const x = c.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#07080f'; x.fillRect(0, 0, W, H); x.font = `500 ${ch * .95}px ${MONO}`; x.textBaseline = 'middle'; x.textAlign = 'center';
+  const x = c.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#1f0812'; x.fillRect(0, 0, W, H); x.font = `500 ${ch * .95}px ${MONO}`; x.textBaseline = 'middle'; x.textAlign = 'center';
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const p = (j * cols + i) * 4, r = d[p], g = d[p + 1], b = d[p + 2], l = Math.pow((r * .3 + g * .59 + b * .11) / 255, .6), q = RAMP[Math.min(RAMP.length - 1, l * RAMP.length | 0)];
     if (q === ' ') continue;
@@ -58,7 +58,7 @@ function letters(cv, words, { face, side, fit }) {
 function wordmark(el) {
   const text = el.textContent, cv = document.createElement('canvas'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', text); el.replaceChildren(cv); el.classList.add('ascii');
   let seen = false, lx = .7, ly = .55, tx = .7, ty = .55, then = 0;
-  const art = letters(cv, [text], { face: '#07080f', side: '#2b46ff', fit([w], [h]) { const W = el.clientWidth, cw = Math.max(3, W / 220), d = innerWidth < 820 ? 4 : 6; return W && { W, cw, H: (W - d * 2 * cw) / w * h + d * 1.1 * cw * 1.6 }; } });
+  const art = letters(cv, [text], { face: '#2b0a19', side: '#d8486c', fit([w], [h]) { const W = el.clientWidth, cw = Math.max(3, W / 220), d = innerWidth < 820 ? 4 : 6; return W && { W, cw, H: (W - d * 2 * cw) / w * h + d * 1.1 * cw * 1.6 }; } });
   const build = () => { art.build(); art.paint(0, lx, ly); };
   build(); document.fonts?.ready.then(build);
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(build, 120); });
@@ -72,7 +72,7 @@ function wordmark(el) {
 /* big words for the kernel section. draw(now, f, mx, my): f moves through the words as the page scrolls */
 function sequence(cv, words) {
   let then = -99, key = '';
-  const art = letters(cv, words, { face: '#d3ff3d', side: '#5b73ff', fit() { const p = cv.parentElement, W = p.clientWidth, m = W < 820; return W && { W, H: p.clientHeight * (m ? .5 : .58), cw: m ? W / 92 : W / 170 }; } });
+  const art = letters(cv, words, { face: '#ffb9ca', side: '#b3395c', fit() { const p = cv.parentElement, W = p.clientWidth, m = W < 820; return W && { W, H: p.clientHeight, cw: m ? W / 84 : W / 150 }; } });
   const build = () => { art.build(); key = ''; }; build(); document.fonts?.ready.then(build);
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(build, 120); });
   return { draw(now, f, mx, my) { if (calm) { if (key === f.toFixed(2)) return; key = f.toFixed(2); mx = my = 0; } else if (now - then < 33) return; then = now; art.paint(calm ? 0 : now, .5 - mx * .5, .5 - my * .45, f); } };
