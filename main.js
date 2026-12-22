@@ -31,62 +31,11 @@ if (CONFIG.projects.length) {
   }
 }
 
-/* ---------- fallback for browsers without WebGL: a halftone field of rippling rings (stage3d.js has the real thing) ---------- */
-const mouse = { x: 0, y: 0, sx: 0, sy: 0, cx: -1e4, cy: -1e4 };
-addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; mouse.cx = e.clientX; mouse.cy = e.clientY; }, { passive: true });
-document.addEventListener('pointerleave', () => { mouse.cx = mouse.cy = -1e4; });
-// Ring radii, in units of s, outside in: ring 3, ring 2, ring 1, ring 0, the driver.
-const RINGS = [1, .8, .62, .42, .18];
-function Field(canvas, { dark = false, ink = false }) {
-  const ctx = canvas.getContext('2d');
-  let seen = false; new IntersectionObserver(e => seen = e[0].isIntersecting).observe(canvas);
-  // three brightness levels plus the highlighted ring, each filled as one path
-  const col = ink ? ['rgba(7,8,15,.25)', 'rgba(7,8,15,.55)', '#07080f', '#07080f'] : dark ? ['#262a40', '#787f9a', '#e8ebf6', '#d3ff3d'] : ['rgba(255,255,255,.28)', 'rgba(213,220,255,.6)', '#ffffff', '#ffffff'];
-  const paths = [0, 0, 0, 0];
-  return { get seen() { return seen; }, draw(now, { c, s, hot = -1, dim = [], ball = null }) {
-    const W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 1.5);
-    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const g = W < 820 ? 15 : 17, cx = c[0] * W, cy = c[1] * H, t = calm ? 0 : now * .0016;
-    const box = canvas.getBoundingClientRect(), mx = mouse.cx - box.left, my = mouse.cy - box.top, reach = Math.max(110, s * .7);
-    const hr = hot >= 0 ? RINGS[hot] : -9;
-    for (let i = 0; i < 4; i++) paths[i] = new Path2D();
-    const x0 = (cx % g) - g, y0 = (cy % g) - g;
-    for (let y = y0; y < H + g; y += g) for (let x = x0; x < W + g; x += g) {
-      const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy) / s;
-      const fall = (1 - d / 3.4) ; if (fall <= 0) continue;
-      let w = .5 + .5 * Math.sin(d * 15 - t * 3);          // ripples running outward
-      w = w * w * fall;
-      // the rings themselves are drawn as fixed bands the ripples pass through
-      let band = -1;
-      for (let k = 0; k < RINGS.length; k++) if (Math.abs(d - RINGS[k]) < .045) { band = k; break; }
-      if (band >= 0) w = Math.max(w, dim.includes(band) ? .22 : .5);
-      const mdx = x - mx, mdy = y - my, m = Math.exp(-(mdx * mdx + mdy * mdy) / (reach * reach));
-      w = Math.min(1, w + m * .7);
-      const r = g * .46 * w; if (r < .6) continue;
-      const lvl = band >= 0 && band === hot ? 3 : w > .62 ? 2 : w > .3 ? 1 : 0;
-      paths[lvl].moveTo(x + r, y); paths[lvl].arc(x, y, r, 0, 6.2832);
-    }
-    for (let i = 0; i < 4; i++) { ctx.fillStyle = col[i]; ctx.fill(paths[i]); }
-    // core glow
-    const gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, s * .5);
-    gl.addColorStop(0, dark ? 'rgba(43,70,255,.55)' : 'rgba(230,235,255,.55)'); gl.addColorStop(1, 'rgba(43,70,255,0)');
-    ctx.fillStyle = gl; ctx.fillRect(cx - s * .5, cy - s * .5, s, s);
-    if (ball) {   // the request, travelling inward
-      const [bx, by, label] = ball, px = cx + bx * s, py = cy + by * s, r = 8;
-      const bg = ctx.createRadialGradient(px, py, 0, px, py, r * 6); bg.addColorStop(0, 'rgba(211,255,61,.6)'); bg.addColorStop(1, 'rgba(43,70,255,0)');
-      ctx.fillStyle = bg; ctx.fillRect(px - r * 6, py - r * 6, r * 12, r * 12);
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
-      ctx.font = '500 13px "Geist Mono",Consolas,monospace'; ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(label).width + 16; ctx.fillStyle = '#d3ff3d'; ctx.beginPath(); ctx.roundRect(px + r + 8, py - 12, tw, 24, 7); ctx.fill();
-      ctx.fillStyle = '#07080f'; ctx.fillText(label, px + r + 16, py + 1);
-    }
-  } };
-}
-const S3 = window.STAGE3D; document.documentElement.classList.toggle('flat', !S3);
-const A = S3 ? S3.view($('gyroA'), { kind: 'card' }) : Field($('gyroA'), {});
-const B = S3 ? S3.view($('gyroB'), { kind: 'chip', tint: 1 }) : Field($('gyroB'), { dark: true });
-const C = S3 ? S3.view($('gyroC'), { kind: 'keys', ink: 1 }) : Field($('gyroC'), { ink: true });
+/* ---------- pointer, and the character in the hero ---------- */
+const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+const figure = (id, src, look) => { const v = window.HERO?.view($(id), src, look); if (!v) { const i = new Image(); i.src = src; i.alt = ''; i.id = id; $(id).replaceWith(i); } return v; };
+const hero = figure('girl', CHARACTERS.hero), guide = figure('girl2', CHARACTERS.contact, { edge: [.169, .275, 1], deep: [.06, .1, .5], text: [.03, .035, .06] });
 
 /* ---------- interface grid ---------- */
 const hexRows = ['48 8B 05 1C 00 00', '7F 45 4C 46 02 01', '64 00 00 00 23 00', '00 18 40 B9 08 01', 'C0 03 5F D6 1F 20', '00 00 80 3F 00 00'];
@@ -197,37 +146,27 @@ function phone(dt, now) {
   });
 }
 
-/* ---------- kernel: the request travels inward as you scroll ---------- */
-// The request drops through the processor layer by layer. Without WebGL it moves inward through the dot rings instead.
-function ring0(dt, now) {
-  const p = prog('kernel', dt), f = plateau(clamp((p - .04) / .9) * 3, 3), m = small(), t = calm ? 4 : now * .001;
-  speak(kw, f);
-  const W = innerWidth, H = innerHeight;
-  const R = f < 1 ? 1.12 : f < 2 ? mix(1.12, RINGS[3], ease(f - 1)) : mix(RINGS[3], RINGS[4] * .5, ease(f - 2)), a = (calm ? 0 : t * .4) + f * 1.7 - 1.2;
-  if (S3) return B.draw(now, { f, c: [.5, m ? .33 : .4], s: m ? Math.min(W * .34, H * .17) : Math.min(W * .24, H * .285), mx: mouse.sx, my: mouse.sy,
-    split: mix(1.15, .1, clamp((f - 1) / 1.6)), slope: -.12, label: f < 1.5 ? 'IOCTL' : 'IRP' });   // solid hardware in user mode, raw text by the driver
-  const hot = f < .5 ? 0 : f < 1.5 ? -1 : f < 2.5 ? 3 : 4;
-  B.draw(now, { c: [.5, m ? .33 : .38], s: Math.min(W * .34, H * .26), hot, dim: [1, 2], ball: f > .15 ? [Math.cos(a) * R, Math.sin(a) * R, f < 1.5 ? 'IOCTL' : 'IRP'] : null });
-}
+/* ---------- kernel: each step has its word, and one dissolves into the next ---------- */
+const shout = ASCII.sequence($('kAscii'), ['ring\u20093', 'syscall', 'ring\u20090', 'driver']);
+function ring0(dt, now) { const f = plateau(clamp((prog('kernel', dt) - .04) / .9) * 3, 3); speak(kw, f); shout.draw(now, f, mouse.sx, mouse.sy); }
 
 /* ---------- loop ---------- */
-if (window.ASCII) ASCII.wordmark($('word'));
-else {
-const fit = () => { const w = $('word'), b = w.parentElement; w.style.fontSize = '100px'; w.style.fontSize = 100 * (b.clientWidth - parseFloat(getComputedStyle(b).paddingLeft) * 2) / w.offsetWidth * 1.02 + 'px'; };
-fit(); document.fonts?.ready.then(fit); addEventListener('resize', fit);
-}
+ASCII.wordmark($('word'));
 const near = id => { const r = $(id).getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
 const navs = [...document.querySelectorAll('.nav nav a')]; let last = 0;
 function frame(now) {
   const raw = last ? now - last : 16, dt = Math.min(raw, 60); last = now;
   mouse.sx += (mouse.x - mouse.sx) * .05; mouse.sy += (mouse.y - mouse.sy) * .05;
-  const t = calm ? 4 : now * .001, W = innerWidth, H = innerHeight, m = small();
-  if (A?.seen) {
+  const W = innerWidth, H = innerHeight, m = small();
+  if (hero?.seen) {
     const out = clamp(scrollY / H), in0 = calm ? 1 : 1 - Math.pow(1 - clamp(now / 2200), 4);
-    A.draw(now, { c: [m ? .47 : .56, (m ? .47 : .585) - out * .1], s: (m ? Math.min(W * .37, H * .24) : Math.min(W * .245, H * .385)) * mix(.7, 1, in0) * (1 + out * .2),
-      mx: mouse.sx, my: mouse.sy, split: mix(1.1, (m ? .5 : .65) + mouse.sy * .12, in0) - out * .6, slope: -.16 });
+    // she grows past the bottom edge; the line where she turns to text rises as you scroll away
+    hero.draw(now, { x: W * (m ? .73 : .745), top: m ? H * .115 : 64 + H * .035, height: m ? H * .66 : H * 1.32, mx: mouse.sx, my: mouse.sy, split: mix(1.15, (m ? .47 : .72) + mouse.sy * .05, in0) - out * .7 });
   }
-  if (C?.seen) C.draw(now, { c: [.5, m ? .41 : .5], s: m ? Math.min(W * .37, H * .2) : Math.min(W * .235, H * .34), mx: mouse.sx, my: mouse.sy, split: (m ? .43 : .53) + mouse.sy * .1 + Math.sin(t * .4) * .05, slope: .25 });
+  if (guide?.seen) {   // on a phone she stands in the gap between the text and the links
+    const c = $('contact'), h = c.offsetHeight, p = c.querySelector('p'), y = m ? p.offsetTop + p.offsetHeight + 24 : H * .06 + 40;
+    guide.draw(now, { x: W * (m ? .5 : .82), top: y, height: m ? 640 : h * 1.24, mx: mouse.sx, my: mouse.sy, split: m ? (y + 250) / h : .6 + mouse.sy * .04 });
+  }
   if (near('android')) phone(dt, now);
   if (near('kernel')) ring0(dt, now);
   for (const a of navs) { const r = document.querySelector(a.hash).getBoundingClientRect(); a.classList.toggle('on', r.top < H * .5 && r.bottom > H * .5); }

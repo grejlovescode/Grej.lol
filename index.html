@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grej portfolio</title>
-<meta name="claude:search" content="Personal portfolio site for a Dear ImGui developer, web UI designer, Android game reverse engineer and kernel driver research student. Cobalt blue, acid lime, black and chrome: an anime girl standing by a 3D graphics card that dissolves into live ASCII art, a grid of interfaces, a processor that comes apart, an exploded landscape phone and a scroll-driven trip to ring 0.">
+<meta name="claude:search" content="Personal portfolio site for a Dear ImGui developer, web UI designer, Android game reverse engineer and kernel driver research student. Cobalt blue, acid lime, and black: anime characters who dissolve into live ASCII art, a grid of interfaces, huge ASCII lettering, an exploded landscape phone and a scroll-driven trip to ring 0.">
 <meta name="description" content="Dear ImGui tools, web interfaces, Android game reverse engineering and kernel driver research.">
 <meta name="theme-color" content="#eceef4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232b46ff'/%3E%3Cpath d='M21.7 10.3A8 8 0 1 0 24 16h-7.5' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -22,7 +22,7 @@
 
 <main id="main">
   <section class="hero" id="top">
-    <canvas id="gyroA" aria-hidden="true"></canvas>
+    <canvas id="girl" aria-hidden="true"></canvas>
     <h1><span class="ln"><span>Interfaces up top.</span></span> <span class="ln soft"><span>Ring 0 underneath.</span></span></h1>
     <div class="heroFoot rise">
       <p>I'm <span data-name>grej</span>, a student developer. I design Dear ImGui tools and websites, take Android games apart, and study how kernel drivers really work.</p>
@@ -43,13 +43,13 @@
   </section>
 
   <section class="kernel" id="kernel">
-    <div class="pin"><canvas id="gyroB" aria-hidden="true"></canvas><div class="words" id="kWords"></div></div>
+    <div class="pin"><canvas id="kAscii" aria-hidden="true"></canvas><div class="words" id="kWords"></div></div>
   </section>
 
   <section class="work" id="work" hidden><h2>Built and released</h2><div id="projects"></div></section>
 
   <section class="contact" id="contact">
-    <canvas id="gyroC" aria-hidden="true"></canvas>
+    <canvas id="girl2" aria-hidden="true"></canvas>
     <h2>Got something worth building?</h2>
     <div class="cFoot"><p>Interface work, reversing problems, or research I can learn from. Send me a message and tell me what you have in mind.</p>
     <ul id="links"></ul></div>
@@ -57,12 +57,11 @@
 </main>
 <footer><div class="word" id="word"></div><div class="fine"><span>&copy; <span id="yr">2026</span> <span data-name>grej</span></span><a href="#top">Back to top</a></div></footer>
 <dialog id="player" aria-labelledby="pTitle"><div class="pBar"><h3 id="pTitle"></h3><form method="dialog"><button class="btn" aria-label="Close video">Close</button></form></div><div id="pFrame"></div><p class="pAlt">Video not loading? <a id="pLink" target="_blank" rel="noopener">Watch it on YouTube</a>.</p></dialog>
-<script src="config.js?v=21"></script>
-<script src="vendor/three.min.js?v=212"></script>
-<script src="character.js?v=21"></script>
-<script src="stage3d.js?v=21"></script>
-<script src="ascii.js?v=21"></script>
-<script src="main.js?v=21"></script>
-<script src="fx.js?v=21"></script>
+<script src="config.js?v=25"></script>
+<script src="character.js?v=25"></script>
+<script src="hero.js?v=25"></script>
+<script src="ascii.js?v=25"></script>
+<script src="main.js?v=25"></script>
+<script src="fx.js?v=25"></script>
 </body>
 </html>
