@@ -1,6 +1,6 @@
 // Extra motion, in the spirit of the React Bits Pro catalog, written from scratch in plain JS.
-// Cipher Reveal (headings), Smooth Cursor with labels, Pixel Reveal (project shots),
-// Elastic Lettering (footer wordmark) and magnetic buttons. All of it is skipped under reduced motion.
+// Cipher Reveal (headings), Smooth Cursor with labels, ASCII Reveal (project shots)
+// and magnetic buttons. All of it is skipped under reduced motion.
 {
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -44,32 +44,36 @@ if (!calm) {
   }), { threshold: .6 });
   for (const h of document.querySelectorAll('.top h2, .work > h2, .contact h2')) { h._chars = split(h); h._chars.forEach(c => c.dataset.g = pick()); io.observe(h); }
 
-  /* ---------- Pixel Reveal: project screenshots resolve block by block ---------- */
+  /* ---------- ASCII Reveal: screenshots arrive as text and resolve into the picture ---------- */
+  // Afterwards the text stays available as a lens under the pointer, and the shot tilts in 3D.
   for (const fig of document.querySelectorAll('#projects figure')) {
     const img = fig.querySelector('img'), shot = document.createElement('div'), cv = document.createElement('canvas');
     shot.className = 'shot'; cv.setAttribute('aria-hidden', 'true'); fig.replaceChildren(shot); shot.append(img, cv);
     const ctx = cv.getContext('2d');
     const run = () => {
-      const W = shot.clientWidth, H = shot.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2), size = Math.max(18, W / 26);
-      cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
-      const cols = Math.ceil(W / size), rows = Math.ceil(H / size), cells = [];
-      // a diagonal sweep with noise, so it reads as a wipe and not static
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push({ x, y, at: (x / cols * .55 + y / rows * .25 + Math.random() * .35) * 1100 });
-      const t0 = performance.now();
+      const W = shot.clientWidth, H = shot.clientHeight, art = window.ASCII?.picture(img, W, H, Math.max(5, W / 130));
+      if (!art) return cv.remove();
+      cv.width = art.width; cv.height = art.height;
+      const cols = 26, size = art.width / cols, rows = Math.ceil(art.height / size); let left = [];
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) left.push([x * size, y * size, 350 + (x / cols * .55 + y / rows * .25 + Math.random() * .35) * 1200]);
+      ctx.drawImage(art, 0, 0); const t0 = performance.now();
       const draw = now => {
-        const t = now - t0; ctx.clearRect(0, 0, W, H); let left = 0;
-        for (const c of cells) {
-          const k = (t - c.at) / 160;   // 0..1: ink -> red flash -> gone
-          if (k >= 1) continue; left++;
-          ctx.fillStyle = k < 0 ? '#0b0a09' : `rgba(255,58,18,${1 - k})`;
-          ctx.fillRect(c.x * size, c.y * size, size + .5, size + .5);
-        }
-        if (left) requestAnimationFrame(draw); else cv.remove();
+        left = left.filter(([x, y, at]) => { if (now - t0 < at) return true; ctx.clearRect(x | 0, y | 0, Math.ceil(size) + 1, Math.ceil(size) + 1); return false; });
+        if (left.length) return requestAnimationFrame(draw);
+        shot.classList.add('lens'); ctx.drawImage(art, 0, 0);
       };
       requestAnimationFrame(draw);
     };
     const pio = new IntersectionObserver(es => { if (es[0].isIntersecting) { pio.disconnect(); (img.complete ? run() : img.addEventListener('load', run, { once: true })); } }, { threshold: .35 });
     pio.observe(shot);
+    if (fine) {
+      fig.addEventListener('pointermove', e => {
+        const r = fig.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        shot.style.setProperty('--mx', x * 100 + '%'); shot.style.setProperty('--my', y * 100 + '%');
+        shot.style.transform = `rotateY(${(x - .5) * 16}deg) rotateX(${(.5 - y) * 12}deg) translateZ(24px)`;
+      });
+      fig.addEventListener('pointerleave', () => shot.style.transform = '');
+    }
   }
 }
 
@@ -110,32 +114,4 @@ if (!calm && fine) {
   addEventListener('pointermove', pull, { passive: true });
 }
 
-if (!calm) {
-  /* ---------- Elastic Lettering: the footer wordmark bulges toward the pointer ---------- */
-  const word = document.getElementById('word'), text = word.textContent;
-  word.setAttribute('aria-label', text);
-  word.replaceChildren(...[...text].map(c => { const s = document.createElement('span'); s.textContent = c; s.setAttribute('aria-hidden', 'true'); return s; }));
-  const ls = [...word.children].map(el => ({ el, y: 0, v: 0, s: 1, sv: 0, mid: 0 }));
-  const measure = () => ls.forEach(l => l.mid = l.el.offsetLeft + l.el.offsetWidth / 2);   // layout read once, not per frame
-  measure(); addEventListener('resize', () => setTimeout(measure, 50)); document.fonts?.ready.then(() => setTimeout(measure, 50));
-  let near = false; new IntersectionObserver(e => near = e[0].isIntersecting).observe(word);
-  let last = 0;
-  const spring = now => {
-    const dt = Math.min(now - (last || now), 40) / 16; last = now;
-    if (near) {
-      const fs = parseFloat(word.style.fontSize) || 200, box = word.getBoundingClientRect(), cy = box.top + box.height / 2;
-      const fy = clamp(1 - Math.abs(ptr.y - cy) / (fs * 1.2));
-      for (const l of ls) {
-        const dx = ptr.x - (box.left + l.mid), f = fy && Math.exp(-(dx * dx) / (fs * fs * .5)) * fy;
-        const ty = -f * fs * .12, ts = 1 + f * .18;
-        l.v += ((ty - l.y) * .12 - l.v * .28) * dt; l.y += l.v * dt;      // under-damped: it wobbles back
-        l.sv += ((ts - l.s) * .12 - l.sv * .28) * dt; l.s += l.sv * dt;
-        const tf = `translateY(${l.y.toFixed(1)}px) scaleY(${l.s.toFixed(3)})`, c = f > .55 ? 'var(--red)' : '';
-        if (l.tf !== tf) { l.el.style.transform = l.tf = tf; } if (l.c !== c) { l.el.style.color = l.c = c; }
-      }
-    }
-    requestAnimationFrame(spring);
-  };
-  requestAnimationFrame(spring);
-}
 }
