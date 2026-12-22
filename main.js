@@ -39,7 +39,7 @@ if (CONFIG.projects.length) {
 const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
 addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 const figure = (id, src, look) => { const v = window.HERO?.view($(id), src, look); if (!v) { const i = new Image(); i.src = src; i.alt = ''; i.id = id; $(id).replaceWith(i); } return v; };
-const ROSE = { edge: [.72, .06, .23], deep: [.36, .02, .12], text: [.17, .04, .1] }, hero = figure('girl', CHARACTERS.hero, ROSE), guide = figure('girl2', CHARACTERS.contact, ROSE);
+const edge = [.94, .37, .54], deep = [.4, .1, .2], hero = figure('girl', CHARACTERS.hero, { edge, deep }), guide = figure('girl2', CHARACTERS.contact, { edge, deep, text: [.05, .04, .045], dark: 1 });
 
 /* ---------- recorded menus ---------- */
 // Real menus, recorded on YouTube. Thumbnails load from YouTube; the card still looks finished if they can't.
@@ -88,7 +88,7 @@ str  w8, [x0, <b>#0x18</b>]
   // the hit goes in through the code, lands in memory, and only then does the bar move
   btn.onclick = () => {
     hp = hp ? hp - 25 : 100; const v = hp; btn.textContent = hp ? 'Take a hit' : 'Respawn'; $('hitSay').textContent = 'Health is now ' + hp;
-    [1, 2, 3, 0].forEach((s, i) => setTimeout(() => { show(steps[s], v); if (!calm) steps[s].firstElementChild.animate([{ boxShadow: '0 0 0 4px #b80f3a' }, { boxShadow: '0 0 0 4px #b80f3a00' }], { duration: 700, easing: 'ease-out' }); }, calm ? 0 : i * 170));
+    [1, 2, 3, 0].forEach((s, i) => setTimeout(() => { show(steps[s], v); if (!calm) steps[s].firstElementChild.animate([{ boxShadow: '0 0 0 4px #ffb7ca' }, { boxShadow: '0 0 0 4px #ffb7ca00' }], { duration: 700, easing: 'ease-out' }); }, calm ? 0 : i * 170));
   };
 }
 
@@ -120,7 +120,8 @@ function frame(now) {
   if (hero?.seen) {
     const out = clamp(scrollY / H), in0 = calm ? 1 : 1 - Math.pow(1 - clamp(now / 2200), 4);
     // she grows past the bottom edge; the line where she turns to text rises as you scroll away
-    const side = Math.min(W, 1240) / 2; hero.draw(now, { x: m ? W * .73 : W / 2 + side * .5, top: m ? H * .1 : 84, height: m ? H * .68 : H * 1.22, mx: mouse.sx, my: mouse.sy, split: mix(1.15, (m ? .5 : .74) + mouse.sy * .05, in0) - out * .7 });
+    const side = Math.min(W, 1240) / 2, x = m ? W * .69 : W / 2 + side * .5;
+    hero.draw(now, { x, top: m ? H * .15 : 92, height: m ? H * .62 : H * 1.02, mx: mouse.sx, my: mouse.sy, split: mix(1.15, (m ? .5 : .72) + mouse.sy * .05, in0) - out * .7, sun: m ? [x, H * .36, W * .37] : [x - mouse.sx * 10, H * .54, Math.min(H * .385, W * .225)] });
   }
   if (guide?.seen) {   // on a phone she stands in the gap between the text and the links
     const c = $('girl2').parentElement, w = c.clientWidth, h = c.offsetHeight, l = $('links').offsetTop; $('girl2').style.setProperty('--l', l + 'px');

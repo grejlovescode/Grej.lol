@@ -94,7 +94,7 @@ if (!calm && fine) {
       const el = (ptr.x !== cur._x || ptr.y !== cur._y || !(cur._n++ % 10)) ? (cur._x = ptr.x, cur._y = ptr.y, cur._el = document.elementFromPoint(ptr.x, ptr.y)) : cur._el;
       const m = !el ? '' : el.closest('.play') ? 'Play' : el.closest('a,button') ? 'link' : '';
       if (m !== mode) { mode = m; cur.dataset.m = m; label.textContent = m === 'link' ? '' : m; }
-      cur.classList.toggle('lite', !!el?.closest('.kernel .panel,.thumb,figure'));
+      cur.classList.toggle('lite', !!el?.closest('.contact .panel') && !el.closest('#links a'));
     }
     requestAnimationFrame(moveCur);
   };
