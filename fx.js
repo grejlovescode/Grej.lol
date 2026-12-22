@@ -70,7 +70,7 @@ if (!calm) {
       fig.addEventListener('pointermove', e => {
         const r = fig.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         shot.style.setProperty('--mx', x * 100 + '%'); shot.style.setProperty('--my', y * 100 + '%');
-        shot.style.transform = `rotateY(${(x - .5) * 16}deg) rotateX(${(.5 - y) * 12}deg) translateZ(24px)`;
+        shot.style.transform = `rotateY(${(x - .5) * 9}deg) rotateX(${(.5 - y) * 8}deg)`;
       });
       fig.addEventListener('pointerleave', () => shot.style.transform = '');
     }
@@ -94,16 +94,16 @@ if (!calm && fine) {
       dot.style.transform = `translate(${ptr.x}px,${ptr.y}px)`;
       ring.style.transform = `translate(${r.x}px,${r.y}px)`;
       const el = (ptr.x !== cur._x || ptr.y !== cur._y || !(cur._n++ % 10)) ? (cur._x = ptr.x, cur._y = ptr.y, cur._el = document.elementFromPoint(ptr.x, ptr.y)) : cur._el;
-      const m = !el ? '' : el.closest('.play') ? 'Play' : el.closest('#stage') && !el.closest('.sw') ? 'Drag' : el.closest('a,button,.sw') ? 'link' : '';
+      const m = !el ? '' : el.closest('.play') ? 'Play' : el.closest('a,button') ? 'link' : '';
       if (m !== mode) { mode = m; cur.dataset.m = m; label.textContent = m === 'link' ? '' : m; }
-      cur.classList.toggle('lite', !!el?.closest('.panel,.android,.kernel,.nav,#projects>*,.card:not(.c-pick):not(.c-web)'));
+      cur.classList.toggle('lite', !!el?.closest('.hero,.android,.kernel,.nav,#projects>*,.tile:not(.t-web):not(.t-more)'));
     }
     requestAnimationFrame(moveCur);
   };
   requestAnimationFrame(moveCur);
 
   /* ---------- Magnetic buttons ---------- */
-  const mags = [...document.querySelectorAll('.pill.big, .nav .pill')];
+  const mags = [...document.querySelectorAll('.btn')];
   const pull = () => {
     for (const b of mags) {
       const q = b.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2, dx = ptr.x - cx, dy = ptr.y - cy;
