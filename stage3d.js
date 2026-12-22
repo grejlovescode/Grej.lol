@@ -1,4 +1,4 @@
-// The WebGL objects: an anime girl on a graphics card (hero), a processor that comes apart (kernel) and four mechanical
+// The WebGL objects: a graphics card with a character beside it (hero), a processor that comes apart (kernel) and four mechanical
 // keys (contact), all built from code. One renderer draws all three.
 // Every frame goes through an ASCII pass that swaps part of the picture for live text.
 // If WebGL is missing, window.STAGE3D stays undefined and main.js falls back to its dot field.
@@ -62,103 +62,17 @@ const MONO = '"Geist Mono",Consolas,monospace', SANS = '"Host Grotesk",system-ui
 const rnd = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 const scene = () => { const s = new T.Scene(); s.environment = env; const k = new T.DirectionalLight('#fff', 2); k.position.set(-3, 5, 5); s.add(k); return s; };
 
-/* ---------- the girl on the graphics card: a small cel-shaded figure, facing +z, seated at y = 0 ---------- */
-function otaku() {
-  const steps = document.createElement('canvas'); steps.width = 3; steps.height = 1; const sc = steps.getContext('2d'); ['#8f8f8f', '#d9d9d9', '#fff'].forEach((c, i) => { sc.fillStyle = c; sc.fillRect(i, 0, 1, 1); });
-  const ramp = new T.CanvasTexture(steps); ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.generateMipmaps = false;
-  const toon = c => new T.MeshToonMaterial({ color: c, gradientMap: ramp }), line = new T.MeshBasicMaterial({ color: '#150a24', side: T.BackSide });
-  const skin = toon('#ffdcc8'), hair = toon('#ff86bd'), tip = toon('#ffb9da'), cloth = toon('#1b2038'), lime = toon('#d3ff3d'), white = toon('#ffffff'), black = toon('#171a2b');
-  // a mesh with an ink outline: the same shape again, pushed out along its normals and seen from behind
-  const part = (to, geo, mat, x = 0, y = 0, z = 0, w = .014) => {
-    const g = new T.Group(); g.position.set(x, y, z); g.add(new T.Mesh(geo, mat)); to.add(g);
-    if (w) { const o = geo.clone(), p = o.attributes.position, n = o.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); g.add(new T.Mesh(o, line)); }
-    return g;
-  };
-  // a tube along points whose thickness follows shape(0..1): hair, arms and legs
-  const limb = (pts, shape, seg = 28, rad = 12) => {
-    const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), g = new T.TubeGeometry(c, seg, 1, rad), p = g.attributes.position, q = new T.Vector3();
-    for (let i = 0; i <= seg; i++) { c.getPointAt(i / seg, q); const r = Math.max(.002, shape(i / seg)); for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; p.setXYZ(k, q.x + (p.getX(k) - q.x) * r, q.y + (p.getY(k) - q.y) * r, q.z + (p.getZ(k) - q.z) * r); } }
-    return g;
-  };
-  const strand = (pts, r) => limb(pts, t => r * Math.pow(Math.sin(Math.PI * Math.min(1, .28 + t * .72)), .8));
-  const me = new T.Group(), body = new T.Group(), head = new T.Group(); me.add(body, head); head.position.y = 1.22;
-
-  // body: an oversized hoodie, shorts, socks and trainers
-  part(body, new T.LatheGeometry([[.001, 0], [.34, 0], [.4, .06], [.38, .25], [.3, .5], [.2, .7], [.1, .78], [.001, .79]].map(p => new T.Vector2(...p)), 32), cloth, 0, .02);
-  part(body, new T.TubeGeometry(new T.CatmullRomCurve3([[.2, .74, .02], [.08, .69, .19], [-.08, .69, .19], [-.2, .74, .02], [-.13, .76, -.17], [.13, .76, -.17]].map(p => new T.Vector3(...p)), true), 40, .075, 10, true), cloth);
-  for (const d of [-1, 1]) {
-    part(body, limb([[d * .07, .67, .26], [d * .08, .55, .32], [d * .075, .44, .37]], () => .013, 10, 8), lime, 0, 0, 0, 0);
-    part(body, limb([[d * .25, .62, 0], [d * .43, .42, .08], [d * .38, .3, .3], [d * .2, .34, .5]], t => .1 + t * .025), cloth);
-    part(body, limb([[d * .23, .335, .47], [d * .19, .35, .53]], () => .125, 6), lime, 0, 0, 0, .012);
-    part(body, new T.SphereGeometry(.085, 18, 14), skin, d * .17, .36, .59);
-  }
-  const legs = [-1, 1].map(d => {
-    const g = new T.Group(); g.position.set(d * .17, .1, .5); body.add(g);
-    part(body, limb([[d * .15, .1, .05], [d * .17, .11, .3], [d * .17, .1, .52]], () => .135), black);
-    part(g, limb([[0, 0, 0], [0, -.16, .05], [0, -.34, .03]], () => .098), skin); part(g, limb([[0, -.27, .04], [0, -.45, .02], [0, -.6, .0]], () => .108), white); part(g, limb([[0, -.29, .04], [0, -.33, .035]], () => .114, 4), lime, 0, 0, 0, 0);
-    const shoe = new T.SphereGeometry(.15, 24, 16).scale(.92, .72, 1.4); part(g, shoe, lime, 0, -.68, .08); part(g, new T.SphereGeometry(.15, 24, 10).scale(.98, .3, 1.46), white, 0, -.76, .08);
-    return g;
-  });
-  // the handheld console
-  const pad = new T.Group(); pad.position.set(0, .41, .63); pad.rotation.x = -.7; body.add(pad);
-  part(pad, solid(roundRect(.5, .24, .09), .06, .015), white, 0, 0, 0, .01); add(pad, solid(roundRect(.25, .18, .02), .012, .003), glow('#7f95ff', 1.4), 0, 0, .034);
-  for (const d of [-1, 1]) add(pad, new T.CylinderGeometry(.028, .028, .03, 14).rotateX(Math.PI / 2), glow(d < 0 ? '#2b46ff' : '#ff4f9a', 1), d * .185, .02, .035);
-
-  // head, with a softly pointed chin
-  const R = .5, form = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 - .3 * Math.pow(-y / R, 1.6) : 1; p.setXYZ(i, p.getX(i) * k * 1.02, y * .95, p.getZ(i) * k * .95); } g.computeVertexNormals(); return g; };
-  part(head, form(new T.SphereGeometry(R, 48, 36)), skin);
-  // the face is painted flat, then projected onto the front of the head
-  const face = shut => {
-    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round';
-    for (const d of [-1, 1]) {
-      x.save(); x.translate(512 + d * 196, 590); x.scale(d, 1);
-      x.fillStyle = '#ff7f9e66'; x.beginPath(); x.ellipse(62, 128, 62, 28, 0, 0, 7); x.fill();
-      x.strokeStyle = '#2a1030';
-      if (shut) { x.lineWidth = 17; x.beginPath(); x.moveTo(-84, 14); x.quadraticCurveTo(0, 74, 88, 10); x.stroke(); }
-      else {
-        x.save(); x.beginPath(); x.ellipse(0, 0, 80, 108, 0, 0, 7); x.fillStyle = '#fff'; x.fill(); x.clip();
-        const g = x.createLinearGradient(0, -100, 0, 100); g.addColorStop(0, '#0d1a80'); g.addColorStop(.5, '#2b5cff'); g.addColorStop(1, '#8ff0ff'); x.fillStyle = g; x.beginPath(); x.ellipse(-6, 8, 66, 98, 0, 0, 7); x.fill();
-        x.fillStyle = '#070b38'; x.beginPath(); x.ellipse(-6, 4, 28, 46, 0, 0, 7); x.fill(); x.fillStyle = '#0a103f55'; x.fillRect(-90, -110, 180, 46); x.restore();
-        x.fillStyle = '#fff'; x.beginPath(); x.ellipse(-d * 26, -40, 23, 31, 0, 0, 7); x.fill(); x.beginPath(); x.arc(d * 24, 46, 12, 0, 7); x.fill();
-        x.lineWidth = 21; x.beginPath(); x.moveTo(-82, -52); x.quadraticCurveTo(-14, -140, 84, -48); x.stroke(); x.lineWidth = 13; x.beginPath(); x.moveTo(70, -66); x.lineTo(114, -84); x.moveTo(82, -44); x.lineTo(120, -50); x.stroke(); x.lineWidth = 6; x.beginPath(); x.moveTo(-34, 110); x.quadraticCurveTo(10, 120, 52, 90); x.stroke();
-      }
-      x.strokeStyle = '#b84a80'; x.lineWidth = 12; x.beginPath(); x.moveTo(-54, -168); x.quadraticCurveTo(10, -196, 76, -160); x.stroke(); x.restore();
-    }
-    x.strokeStyle = '#8a2f45'; x.fillStyle = '#e2566f'; x.lineWidth = 9; x.beginPath(); x.moveTo(474, 762); x.quadraticCurveTo(512, 782, 550, 762); x.quadraticCurveTo(540, 822, 512, 822); x.quadraticCurveTo(484, 822, 474, 762); x.fill(); x.stroke();
-    const t = new T.CanvasTexture(c); t.colorSpace = 'srgb'; t.anisotropy = 8;
-    const g = form(new T.SphereGeometry(R * 1.006, 48, 36, 0, Math.PI)), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / (R * 2.04) + .5, p.getY(i) / (R * 1.92) + .5);
-    return add(head, g, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-  };
-  const awake = face(false), blink = face(true);
-
-  // hair: a shell over the back and crown, a fringe, side locks and two tails
-  part(head, new T.SphereGeometry(.545, 40, 28, Math.PI, Math.PI, 0, 2.3), hair, 0, .02, 0); part(head, new T.SphereGeometry(.55, 40, 16, 0, TAU, 0, .82), hair, 0, .015, 0, 0);
-  for (let i = 0; i < 9; i++) { const a = (i - 4) * .29, e = a + (i % 2 ? .07 : -.05), y = .13 - Math.abs(i - 4) * .025 + (i % 2) * .05; part(head, strand([[Math.sin(a) * .16, .54, .08], [Math.sin(a) * .47, .4, Math.cos(a) * .42], [Math.sin(a) * .55, .24, Math.cos(a) * .53], [Math.sin(e) * .55, y, Math.cos(e) * .545]], .115), hair, 0, 0, 0, .01); }
-  for (const d of [-1, 1]) part(head, strand([[d * .38, .42, .22], [d * .53, .16, .26], [d * .55, -.18, .24], [d * .46, -.52, .27]], .1), hair, 0, 0, 0, .01);
-  part(head, strand([[0, .54, .04], [.05, .74, .05], [.2, .8, .09], [.27, .7, .12]], .045), hair, 0, 0, 0, .01);
-  const tails = [-1, 1].map(d => {
-    const g = new T.Group(); g.position.set(d * .47, .3, -.16); head.add(g);
-    part(g, strand([[0, 0, 0], [d * .32, .1, -.03], [d * .55, -.28, 0], [d * .55, -.8, .04], [d * .4, -1.2, .1]], .2), hair); part(g, strand([[d * .1, 0, .06], [d * .42, -.02, .12], [d * .62, -.4, .14], [d * .66, -.95, .14]], .085), tip, 0, 0, 0, .01);
-    part(g, new T.SphereGeometry(.1, 18, 12).scale(.75, 1.15, 1.15), lime, d * .07, .03, 0, .012); return g;
-  });
-
-  // cat-ear headphones and round glasses
-  const arc = (r, a0, a1, n = 20) => new T.CatmullRomCurve3(Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0); }));
-  part(head, new T.TubeGeometry(arc(.6, .05, Math.PI - .05), 40, .042, 10), black, 0, .02, -.02);
-  for (const d of [-1, 1]) {
-    part(head, new T.CylinderGeometry(.19, .19, .13, 32).rotateZ(Math.PI / 2), black, d * .585, .0, -.02); part(head, new T.CylinderGeometry(.13, .13, .04, 32).rotateZ(Math.PI / 2), lime, d * .665, .0, -.02, 0);
-    const ear = s => { const e = new T.Shape(); e.moveTo(-.15 * s, 0); e.quadraticCurveTo(-.08 * s, .2 * s, 0, .27 * s); e.quadraticCurveTo(.08 * s, .2 * s, .15 * s, 0); e.closePath(); return e; };
-    const g = part(head, solid(ear(1), .08, .02), black, d * .34, .52, -.02); g.rotation.z = -d * .5; const inner = add(g, solid(ear(.6), .02, .005), lime, 0, .03, .045);
-    add(head, new T.TubeGeometry(arc(.148, 0, TAU, 30), 48, .011, 8), black, d * .19, -.07, .47).rotation.y = d * .3;
-  }
-  add(head, new T.CylinderGeometry(.01, .01, .1, 8).rotateZ(Math.PI / 2), black, 0, -.05, .505);
-
-  me.update = (t, mx, my) => {
-    const b = t % 3.7, s = calm ? 0 : 1; blink.visible = !calm && (b < .12 || (b > .3 && b < .4)); awake.visible = !blink.visible;
-    head.rotation.set(.06 + my * .22 + Math.sin(t * 2.4) * .02 * s, mx * .5, Math.sin(t * 1.2) * .06 * s); body.scale.y = 1 + Math.sin(t * 1.8) * .012 * s;
-    legs.forEach((l, i) => l.rotation.x = Math.sin(t * 2.4 + i * Math.PI) * .22 * s); tails.forEach((g, i) => g.rotation.z = Math.sin(t * 1.2 - .7 + i * .3) * .07 * s);
-  };
-  return me;
+/* ---------- the character: flat artwork standing in the 3D scene ---------- */
+// The ASCII pass applies a film curve to everything, so the shader undoes it first and her colours stay exactly as drawn.
+function character(src, height) {
+  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { map: { value: null }, t: { value: 0 } },
+    vertexShader: `varying vec2 v; uniform float t; void main(){ v = uv; vec3 p = position; float up = smoothstep(.35, 1., uv.y);
+      p.x += sin(t * 1.1 + uv.y * 2.) * .022 * up; p.y += sin(t * 1.7) * .012 * up; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 v; uniform sampler2D map; void main(){ vec4 s = texture2D(map, v); vec3 y = pow(s.rgb, vec3(2.2)) * .985;
+      vec3 a = 2.51 - 2.43 * y, b = .59 * y - .03; gl_FragColor = vec4((b + sqrt(b * b + .56 * y * a)) / (2. * a) / .82, s.a); }` });
+  const m = new T.Mesh(new T.PlaneGeometry(1, 1, 8, 40), mat), img = new Image(); m.visible = false; m.renderOrder = 5; m.mat = mat;
+  img.onload = () => { const t = new T.CanvasTexture(img); t.anisotropy = 8; mat.uniforms.map.value = t; m.scale.set(height * img.width / img.height, height, 1); m.visible = true; stamp++; }; img.src = src;
+  return m;
 }
 
 /* ---------- the three objects. Each update() gets the time in seconds and the view options ---------- */
@@ -193,10 +107,9 @@ function card() {   // hero: a triple-fan graphics card
     decal(f, .3, .3, 500, (c, w) => { c.fillStyle = '#2b46ff'; c.beginPath(); c.arc(w / 2, w / 2, w / 2, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = w * .1; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(w / 2, w / 2, w * .24, 0, -Math.PI / 4); c.moveTo(w * .74, w / 2); c.lineTo(w * .54, w / 2); c.stroke(); }).position.z = .115;
     return f;
   });
-  // she sits on the far corner, turned to face the viewer
-  const girl = otaku(); girl.scale.setScalar(.72); girl.position.set(1.42, .93, .12); girl.rotation.y = .3; root.add(girl); s.add(new T.HemisphereLight('#ffffff', '#c9c4ff', 1.7));
-  return { s, update(t, { mx, my }) {
-    girl.update(t, mx, my);
+  const girl = window.CHARACTER && character(window.CHARACTER, 4.55); if (girl) s.add(girl);
+  return { s, update(t, { mx, my, m }) {
+    if (girl) { girl.mat.uniforms.t.value = calm ? 0 : t; girl.position.set((m ? 1.35 : 1.95) + mx * .07, m ? 1.15 : .08, 1.15); girl.rotation.y = mx * .16; }
     root.rotation.set(.24 + my * .2 + Math.sin(t * .5) * .05, -.38 + mx * .3 + Math.sin(t * .37) * .12, .07); root.position.y = Math.sin(t * .8) * .05;
     fans.forEach((f, i) => f.rotation.z = -t * (2.6 + i * .15) - i);
   } };
@@ -272,10 +185,10 @@ ink();
 const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
 const pass = new T.ShaderMaterial({
   blending: T.NoBlending, depthTest: false, depthWrite: false,
-  uniforms: { tex: { value: rt.texture }, atl: { value: glyphs }, res: { value: new T.Vector2() }, cell: { value: new T.Vector2() }, lod: { value: 3 }, split: { value: .5 }, slope: { value: 0 }, tint: { value: 0 }, inked: { value: 0 }, time: { value: 0 } },
+  uniforms: { tex: { value: rt.texture }, atl: { value: glyphs }, res: { value: new T.Vector2() }, cell: { value: new T.Vector2() }, lod: { value: 3 }, split: { value: .5 }, slope: { value: 0 }, tint: { value: 0 }, inked: { value: 0 }, time: { value: 0 }, lift: { value: 0 } },
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-  varying vec2 v; uniform sampler2D tex, atl; uniform vec2 res, cell; uniform float lod, split, slope, tint, inked, time;
+  varying vec2 v; uniform sampler2D tex, atl; uniform vec2 res, cell; uniform float lod, split, slope, tint, inked, time, lift;
   float hash(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   vec3 film(vec3 c){ c *= .82; c = clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); return pow(c, vec3(1. / 2.2)); }
   void main(){
@@ -287,6 +200,7 @@ const pass = new T.ShaderMaterial({
     vec4 q = textureLod(tex, at, lod);
     vec3 c = film(q.rgb / max(q.a, .001));
     float l = clamp(dot(c, vec3(.3, .55, .15)) * 1.05 + .1, 0., 1.) * smoothstep(.05, .5, q.a);
+    l = max(l, lift * smoothstep(.1, .5, q.a));   // keep dark clothes readable as text
     float n = ${RAMP.length}.; float g = min(floor(l * n), n - 1.);
     float k = texture2D(atl, vec2((g + fract(px.x / cell.x)) / n, fract(px.y / cell.y))).r;
     vec3 col = mix(vec3(.8, .86, 1.) + l * vec3(.2, .14, 0.), c * 1.35 + .12, tint);
@@ -316,11 +230,11 @@ function view(canvas, { kind, tint = 0, ink: inked = 0 }) {
     if (calm) { const sig = [w, h, o.f, o.split, o.s, ...o.c, stamp].join(); if (sig === key) return; key = sig; }
     if (gl.domElement.width !== w || gl.domElement.height !== h) { gl.setSize(w, h, false); rt.setSize(w, h); }
     const t = calm ? 3 : now * .001;
-    sc.update(t, { f: o.f || 0, mx: calm ? 0 : o.mx || 0, my: calm ? 0 : o.my || 0 });
+    sc.update(t, { f: o.f || 0, mx: calm ? 0 : o.mx || 0, my: calm ? 0 : o.my || 0, m: W < 820 });
     cam.aspect = W / H; cam.position.z = H / (tan * o.s);   // two units of the scene come out s pixels long
     cam.setViewOffset(W, H, (.5 - o.c[0]) * W, (.5 - o.c[1]) * H, W, H);
     const u = pass.uniforms, cw = W < 820 ? 6.5 : 8; u.res.value.set(W, H); u.cell.value.set(cw, cw * 1.6); u.lod.value = Math.log2(cw * 1.2 * quality);
-    u.split.value = o.split; u.slope.value = o.slope || 0; u.tint.value = tint; u.inked.value = inked; u.time.value = t;
+    u.split.value = o.split; u.slope.value = o.slope || 0; u.tint.value = tint; u.inked.value = inked; u.lift.value = kind === 'card' ? .3 : 0; u.time.value = t;
     gl.setRenderTarget(rt); gl.clear(); gl.render(sc.s, cam); gl.setRenderTarget(null); gl.render(quad, flat);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); ctx.drawImage(gl.domElement, 0, 0);
     if (sc.ball?.visible && o.label) {   // name the request as it travels

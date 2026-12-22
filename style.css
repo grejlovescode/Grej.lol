@@ -29,7 +29,9 @@ a{color:inherit}canvas{display:block}button{font:inherit;color:inherit}
 
 /* hero: the headline is split above and below the card */
 .hero{position:relative;isolation:isolate;overflow:hidden;height:100vh;height:100svh;min-height:640px;display:flex;flex-direction:column;gap:clamp(14px,2.6vh,28px);padding:calc(var(--bar) + clamp(18px,3vh,36px)) var(--pad) clamp(20px,3.4vh,36px);background:radial-gradient(90% 90% at 50% 48%,#4a68ff 0,#2b46ff 42%,#1a2ccc 100%);color:#fff}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.flat .hero canvas{opacity:.4}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+@media(min-width:821px){.hero canvas{-webkit-mask:linear-gradient(#000 80%,#0000 88%);mask:linear-gradient(#000 80%,#0000 88%)}}
+.flat .hero canvas{opacity:.4}
 h1{flex:1;display:flex;flex-direction:column;justify-content:space-between;font-size:min(8.4vw,15.5vh);line-height:.9;letter-spacing:-.06em;white-space:nowrap}
 .ln{display:block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em}.ln>span{display:block}.soft{color:var(--lime);text-align:right}
 .heroFoot{display:flex;justify-content:space-between;align-items:center;gap:24px 48px}.heroFoot p{font-size:clamp(16px,1.3vw,20px);line-height:1.4;max-width:62ch}.heroFoot .row{flex:none}

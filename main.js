@@ -224,8 +224,8 @@ function frame(now) {
   const t = calm ? 4 : now * .001, W = innerWidth, H = innerHeight, m = small();
   if (A?.seen) {
     const out = clamp(scrollY / H), in0 = calm ? 1 : 1 - Math.pow(1 - clamp(now / 2200), 4);
-    A.draw(now, { c: [m ? .49 : .6, (m ? .45 : .585) - out * .1], s: (m ? Math.min(W * .37, H * .24) : Math.min(W * .245, H * .385)) * mix(.7, 1, in0) * (1 + out * .2),
-      mx: mouse.sx, my: mouse.sy, split: mix(1.1, (m ? .485 : .6) + mouse.sy * .12, in0) - out * .6, slope: -.16 });
+    A.draw(now, { c: [m ? .47 : .56, (m ? .47 : .585) - out * .1], s: (m ? Math.min(W * .37, H * .24) : Math.min(W * .245, H * .385)) * mix(.7, 1, in0) * (1 + out * .2),
+      mx: mouse.sx, my: mouse.sy, split: mix(1.1, (m ? .5 : .65) + mouse.sy * .12, in0) - out * .6, slope: -.16 });
   }
   if (C?.seen) C.draw(now, { c: [.5, m ? .41 : .5], s: m ? Math.min(W * .37, H * .2) : Math.min(W * .235, H * .34), mx: mouse.sx, my: mouse.sy, split: (m ? .43 : .53) + mouse.sy * .1 + Math.sin(t * .4) * .05, slope: .25 });
   if (near('android')) phone(dt, now);
