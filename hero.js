@@ -22,7 +22,8 @@ void main(){
   bool text = hash(id) < smoothstep(line - .05, line + .05, at.y / res.y);
   if (!text) { vec4 c = pic(px, 0.); vec2 e = edge(px, 0.); vec4 b = vec4(e.y < .1 ? vec3(.03, .035, .07) : mix(lime, deep, e.y * .75), 1.) * e.x; o = c + b * (1. - c.a); return; }
   vec4 c = pic(at, lod); vec2 e = edge(at, 0.); float l; vec3 ink;
-  if (c.a > .4) { l = max(dot(c.rgb / c.a, vec3(.3, .59, .11)), .3); ink = chars; } else if (e.x > 0.) { l = .62 - e.y * .3; ink = lime; } else { o = vec4(0.); return; }
+  if (c.a > .4) { l = .95 - dot(c.rgb / c.a, vec3(.3, .59, .11)) * .7;   // dark ink on a light page, so dark cloth is dense
+    ink = chars; } else if (e.x > 0.) { l = .62 - e.y * .3; ink = lime; } else { o = vec4(0.); return; }
   float n = ${RAMP.length}., g = min(floor(l * n), n - 1.), k = texture(atl, vec2((g + fract(px.x / cell.x)) / n, fract(px.y / cell.y))).r;
   o = vec4(ink, 1.) * k * (.65 + .35 * l);
 }`;
