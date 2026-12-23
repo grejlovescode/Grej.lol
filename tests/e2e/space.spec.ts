@@ -91,9 +91,15 @@ test('a design made on the front page becomes the first page', async ({ page }) 
   const email = `${unique('look')}@example.com`;
   await admin().auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Surprise me' }).click();
-  await page.getByText('Tunnel', { exact: true }).click();
-  await page.getByRole('button', { name: 'tide' }).click();
+  // Reaching a scene with the keyboard scrolls to it.
+  const take = page.locator('#tunnel').getByRole('link', { name: 'Start with this one' });
+  await expect(async () => {
+    await take.blur();
+    await take.focus();
+    await expect(page.locator('#tunnel')).toHaveAttribute('data-visible', 'true', { timeout: 1500 });
+  }).toPass();
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/register');
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);

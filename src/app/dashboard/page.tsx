@@ -15,8 +15,8 @@ export default async function Page() {
 
   return (
     <div className="grid gap-20">
-      <section className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1.35fr_1fr]">
-        <Link href="/editor" aria-label="Open your site in the editor" className="group block bg-coal">
+      <section className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1fr_1.7fr]">
+        <Link href="/editor" aria-label="Open your site in the editor" className="cut group block bg-coal lg:order-last lg:-mr-[clamp(18px,4vw,64px)]">
           <SitePreview site={site} meta={meta} style={{ aspectRatio: '16 / 10' }} className="transition-opacity group-hover:opacity-85" />
         </Link>
         <div>
@@ -24,7 +24,7 @@ export default async function Page() {
             <i aria-hidden="true" className={`size-2 rounded-full ${suspended ? 'bg-alarm' : live ? 'bg-moss' : 'bg-smoke'}`} />
             {suspended ? 'Suspended by a moderator' : !live ? 'Not published. Only you can see it.' : upToDate ? 'Live and up to date' : 'Live, with changes you have not published'}
           </p>
-          <h1 className="display mt-4 mb-6 text-[clamp(32px,3.6vw,52px)] break-words">{site.profile.displayName || username}</h1>
+          <h1 className="display mt-4 mb-6 text-[clamp(40px,4.8vw,76px)] break-words">{site.profile.displayName || username}</h1>
           <ShareLink host={siteHost} username={username} live={live} />
           <div className="mt-8 flex flex-wrap gap-2.5">
             <ButtonLink href="/editor" look={live && upToDate ? 'primary' : 'solid'}>Customize</ButtonLink>

@@ -10,14 +10,16 @@ export function Mark({ href = '/' }: { href?: string }) {
   );
 }
 
-export function Header() {
+/** along: stays on screen for as long as the box around it does. */
+export function Header({ along = false }: { along?: boolean }) {
   return (
-    <header className="absolute inset-x-0 top-0 z-30">
+    <header className={`inset-x-0 top-0 ${along ? 'sticky [&_a]:pointer-events-auto' : 'absolute z-30'}`}>
       <div className="wrap flex h-20 items-center justify-between gap-6">
         <Mark />
         <nav aria-label="Main" className="flex items-center gap-1 text-[15px] font-medium sm:gap-2">
           <Link className="px-3 py-2 text-bone hover:text-sakura" href="/explore">Explore</Link>
-          <Link className="slant-end bg-ash py-2 pr-6 pl-4 hover:bg-bone hover:text-void" href="/login">Log in</Link>
+          <Link className="px-3 py-2 text-bone hover:text-sakura" href="/login">Log in</Link>
+          <Link className="px-3 py-2 text-bone hover:text-sakura max-sm:hidden" href="/register">Create your space</Link>
         </nav>
       </div>
     </header>

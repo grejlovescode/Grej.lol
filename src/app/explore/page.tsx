@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Footer, Header } from '@/components/Brand';
+import { WorldBack } from '@/components/WorldBack';
 import { ProfileCard } from '@/components/ProfileCard';
 import { Button, buttonClass, ButtonLink } from '@/components/ui/Button';
 import { listSites, type ExploreQuery } from '@/lib/data/public';
@@ -28,23 +29,29 @@ export default async function Page({ searchParams }: PageProps<'/explore'>) {
     const search = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => Boolean(e[1]))).toString();
     return `/explore${search ? `?${search}` : ''}`;
   };
-  const chip = 'px-3 py-1.5 text-[15px] rounded-sm text-smoke hover:text-bone aria-[current]:bg-bone aria-[current]:text-void aria-[current]:font-medium';
-  const grid = 'grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3';
+  const chip = 'px-3 py-1.5 text-[15px] rounded-sm text-bone/80 hover:text-bone aria-[current]:bg-bone aria-[current]:text-void aria-[current]:font-medium';
+  const grid = 'grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 lg:[&>li:first-child:nth-last-child(n+6)]:col-span-2 lg:[&>li:first-child:nth-last-child(n+6)]:row-span-2';
 
   return (
     <>
       <Header />
-      <main className="wrap pt-36 pb-24">
-        <h1 className="display text-[clamp(36px,5vw,72px)]">Explore</h1>
-        <form action="/explore" role="search" className="mt-9 flex max-w-xl gap-2">
+      <main>
+        <div className={`relative isolate flex flex-col justify-end pt-32 ${filtered || page > 0 ? 'min-h-[46svh]' : 'min-h-[72svh]'}`}>
+        <WorldBack world="tide" />
+        <div className="wrap w-full">
+        <h1 className="display text-[clamp(56px,12.5vw,200px)] leading-[0.85]">Explore</h1>
+        <form action="/explore" role="search" className="mt-[5svh] flex items-end gap-4 border-b-2 border-bone/40 pb-3 focus-within:border-sakura">
           {query.category && <input type="hidden" name="category" value={query.category} />}
-          <input type="search" name="q" key={query.q} defaultValue={query.q} maxLength={40} placeholder="Name or username" aria-label="Search by name or username" className="h-11 min-w-0 flex-1 rounded-sm border border-transparent bg-ash px-4 placeholder:text-smoke hover:border-line focus:border-sakura focus:outline-none" />
+          <input type="search" name="q" key={query.q} defaultValue={query.q} maxLength={40} placeholder="Name or username" aria-label="Search by name or username" className="display h-12 min-w-0 flex-1 bg-transparent text-[clamp(20px,2.6vw,36px)] placeholder:text-bone/55 focus:outline-none" />
           <Button type="submit">Search</Button>
         </form>
-        <nav aria-label="Categories" className="mt-7 -ml-3 flex flex-wrap gap-y-1">
+        <nav aria-label="Categories" className="mt-5 -ml-3 flex flex-wrap gap-y-1">
           <Link href={href({ category: undefined })} aria-current={!query.category ? 'true' : undefined} className={chip}>Everyone</Link>
           {CATEGORY_KEYS.map((c) => <Link key={c} href={href({ category: c })} aria-current={query.category === c ? 'true' : undefined} className={chip}>{CATEGORIES[c]}</Link>)}
         </nav>
+        </div>
+        </div>
+        <div className="wrap pb-28">
 
         {featured.sites.length > 0 && (
           <section className="mt-16">
@@ -53,14 +60,14 @@ export default async function Page({ searchParams }: PageProps<'/explore'>) {
           </section>
         )}
         <section className="mt-16">
-          <h2 className="display mb-7 text-3xl">{filtered ? 'Results' : 'Recently published'}</h2>
+          <h2 className={recent.sites.length > 0 ? 'display mb-7 text-3xl' : 'sr-only'}>{filtered ? 'Results' : 'Recently published'}</h2>
           {recent.sites.length > 0 ? (
             <ul className={grid}>{recent.sites.map((s) => <li key={s.username}><ProfileCard listing={s} /></li>)}</ul>
           ) : filtered || page > 0 ? (
             <p className="text-lg text-smoke">No published site matches that. <Link href="/explore" className="text-bone underline underline-offset-4">Show everyone</Link></p>
           ) : (
-            <div className="grid justify-items-start gap-6">
-              <p className="max-w-[46ch] text-lg text-smoke">Nobody has published a site yet. The first one on this page could be yours.</p>
+            <div className="flex flex-wrap items-end justify-between gap-8">
+              <p className="display max-w-[17ch] text-[clamp(30px,4.4vw,66px)] text-smoke">Nobody has published a site yet. <span className="text-bone">The first one here could be yours.</span></p>
               <ButtonLink href="/register" look="primary" size="lg">Create your space</ButtonLink>
             </div>
           )}
@@ -71,6 +78,7 @@ export default async function Page({ searchParams }: PageProps<'/explore'>) {
             </nav>
           )}
         </section>
+        </div>
       </main>
       <Footer />
     </>

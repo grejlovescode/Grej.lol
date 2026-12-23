@@ -4,7 +4,7 @@
 
 One link with everything about you on it. Claim a username, make the card yours in a live editor, and publish it at `grej.lol/you`. Free and open source.
 
-![The front page: a headline next to a sample page shaped like a glass prism](docs/images/landing.webp)
+![The front page: the headline in a pink hall, next to a sample page shaped like a glass prism](docs/images/landing.webp)
 
 ## What it does
 
@@ -16,7 +16,7 @@ One link with everything about you on it. Claim a username, make the card yours 
 - **Music.** Up to 20 songs with covers, shuffle and a playlist. The card and the 3D world move with the bass. A click-to-enter screen lets it start with the first click.
 - **Discord.** Connect your account and show your live activity: the game with its art and time, or the song with its progress. Activity comes through [Lanyard](https://github.com/Phineas/lanyard).
 - **Badges** that come from the database or a moderator. Nobody can buy one or give one to themselves.
-- **Start from a design you like.** What you make on the front page, or pick up from someone's page, becomes your first page. Only the design travels, never the owner's content, and owners can turn it off.
+- **Start from a design you like.** A design you pick on the front page, or from someone's page, becomes your first page. Only the design travels, never the owner's content, and owners can turn it off.
 - **More cards** for text, projects, lists, quotes, galleries, music and video.
 - **An editor** with live preview for desktop, tablet and phone, undo, autosave, and a draft that stays private until you publish.
 - **Explore**, with search, categories, an opt-out, reports and moderation.

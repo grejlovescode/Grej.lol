@@ -55,6 +55,14 @@
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.85em) 100%, 0 100%);
 }
 
+/* The slash as the left edge of a picture. */
+@media (min-width: 64rem) { .cut { clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%); } }
+
+/* A moving world behind a page of ours (WorldBack.tsx). */
+.world-back { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.world-back canvas { display: block; width: 100%; height: 100%; }
+.world-back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 45%, var(--color-void)); }
+
 /* A site drawn at a real device width and scaled to whatever box it is in. */
 .preview { position: relative; overflow: hidden; container-type: inline-size; }
 .preview > div { width: calc(var(--w) * 1px); transform-origin: 0 0; transform: scale(tan(atan2(100cqi, calc(var(--w) * 1px)))); }

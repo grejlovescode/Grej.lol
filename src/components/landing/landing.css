@@ -1,0 +1,134 @@
+/* The front page. Every scene fills the screen, and the slash cuts from one to the next. */
+.journey { height: calc((1 + (var(--scenes) - 1) * var(--span) + var(--hold)) * 100svh); }
+.journey-stage { position: sticky; top: 0; height: 100svh; overflow: clip; isolation: isolate; background: var(--color-void); }
+.scene { pointer-events: none; --in: 0; --out: 0; --lean: max(9vw, 60px); position: absolute; inset: 0; color: var(--ink); }
+.scene:first-child { --in: 1; }
+.scene-cut { pointer-events: auto; position: absolute; inset: 0; overflow: hidden; background: var(--ground); }
+/* --x: where the slash meets the middle of the screen */
+.scene { --x: calc(100% + var(--lean) + 8px - var(--in) * (100% + var(--lean) * 2 + 16px)); }
+.scene:not(:first-child) .scene-cut { clip-path: polygon(calc(var(--x) + var(--lean)) 0, calc(100% + var(--lean) * 2) 0, calc(100% + var(--lean) * 2) 100%, calc(var(--x) - var(--lean)) 100%); }
+.scene-edge {
+  position: absolute; inset: 0; pointer-events: none; background: var(--hue);
+  clip-path: polygon(calc(var(--x) + var(--lean) - 5px) 0, calc(var(--x) + var(--lean) + 5px) 0, calc(var(--x) - var(--lean) + 5px) 100%, calc(var(--x) - var(--lean) - 5px) 100%);
+}
+.scene-site { position: absolute; inset: 0; transform: translateX(calc(var(--out) * -9vw)) scale(calc(1 + var(--out) * 0.08)); }
+.scene:not(:first-child) .scene-site { transform: translateX(calc(var(--out) * -9vw + (1 - var(--in)) * 16vw)); }
+.scene .site { height: 100%; min-height: 0; overflow: clip; }
+.scene .c-stage { min-height: 100svh; padding-block: 0; }
+/* the samples cannot be turned here, so they do not offer it */
+.scene .c-steps { display: none; }
+/* edges fall into the dark, so type on top can always be read */
+.scene-cut::after { content: ''; position: absolute; inset: auto 0 0; height: 42%; background: linear-gradient(transparent, color-mix(in srgb, var(--ground) 88%, transparent)); pointer-events: none; }
+.scene-cut > .wrap { z-index: 1; }
+
+/* the word behind the glass */
+.scene-word {
+  position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 9svh; font-weight: 800; line-height: 0.8; white-space: nowrap; letter-spacing: -0.05em; color: var(--accent);
+  font-size: min(calc(96cqi / var(--wide)), 74svh); transform: translate(calc(var(--sx) * 26px), calc(var(--sy) * 16px));
+}
+[data-scene='quiet'] .scene-word { font-weight: 400; color: color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-scene='orbit'] .scene-word { color: #f2f2f2; }
+
+/* scene one: the headline */
+.scene-open { position: absolute; inset: 0; display: grid; align-content: end; gap: clamp(22px, 4svh, 44px); padding-block: 100px clamp(26px, 6svh, 60px); }
+.scene-open h1 { font-size: min(7.3vw, 14.2svh); line-height: 0.92; letter-spacing: -0.055em; }
+.scene-start { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: end; gap: 20px clamp(28px, 5vw, 90px); }
+.scene-start p { max-width: 42ch; color: color-mix(in srgb, var(--ink) 84%, transparent); }
+.scene-start > a { padding-block: 10px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.scene-start > a:hover { color: var(--hue); }
+[data-scene='prism'] .scene-cut::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(78deg, color-mix(in srgb, var(--ground) 66%, transparent) 10%, transparent 56%); pointer-events: none; }
+@media (min-width: 900px) {
+  /* the hall runs toward the card, not toward the middle of the screen */
+  [data-scene='prism'] .scene-site { right: -50vw; }
+  [data-scene='prism'] .c-stage { padding-bottom: 7svh; }
+  [data-scene='prism'] .c-scene { --w: min(var(--cw), 46svh); }
+}
+
+/* the others: one line, one button */
+.scene-line { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 40px; padding-bottom: clamp(26px, 6svh, 60px); }
+.scene-line h2 { font-size: clamp(30px, 4vw, 62px); }
+.scene-line p { max-width: 46ch; margin-top: 12px; font-size: 18px; color: color-mix(in srgb, var(--ink) 84%, transparent); }
+.scene:not([data-scene='prism']) .c-stage { padding-bottom: 15svh; }
+
+/* the loud one beats, 96 to the minute */
+@property --beat { syntax: '<number>'; inherits: true; initial-value: 0; }
+@keyframes land-beat { 0% { --beat: 0; } 9% { --beat: 1; } 55%, 100% { --beat: 0; } }
+[data-scene='loud'][data-visible] .site { animation: land-beat 0.625s ease-out infinite; }
+[data-scene='loud'] .scene-word { transform: translate(calc(var(--sx) * 26px), calc(var(--sy) * 16px)) scale(calc(1 + var(--beat) * 0.045)); }
+
+/* moving backgrounds, side by side */
+.worlds { --s: clamp(28px, 5vw, 84px); display: flex; height: min(74svh, 720px); margin-inline: calc(var(--s) * -1); overflow: hidden; }
+.worlds button { position: relative; flex: 1 1 0; min-width: 0; margin-left: calc(var(--s) * -1 + 8px); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); transition: flex-grow 0.8s var(--ease-out); text-align: left; }
+.worlds button[aria-pressed='true'] { flex-grow: 3.4; }
+.worlds-view { position: absolute; inset: 0; background: var(--color-coal); }
+/* as wide as an open one, so nothing is squeezed while it opens */
+.worlds-view canvas { position: absolute; top: 0; left: 50%; width: 62vw; height: 100%; max-width: none; translate: -50%; }
+.worlds-name { position: absolute; left: 20px; bottom: 26px; font-size: clamp(17px, 2vw, 32px); opacity: 0.8; transition: opacity 0.3s; text-shadow: 0 2px 24px rgb(0 0 0 / 0.6); }
+.worlds button:first-child .worlds-name { left: calc(var(--s) * 2 + 14px); }
+.worlds button[aria-pressed='true'] .worlds-name, .worlds button:focus-visible .worlds-name { opacity: 1; }
+.worlds button:focus-visible { outline: none; }
+.worlds button:focus-visible .worlds-name { text-decoration: underline 3px var(--color-sakura); text-underline-offset: 6px; }
+
+/* things you can put on a page, inside the sentence that lists them */
+.told { font-size: clamp(28px, 4.5vw, 70px); line-height: 1.16; letter-spacing: -0.045em; color: var(--color-smoke); }
+.told b { font-weight: inherit; color: var(--color-bone); }
+.told i { font-style: normal; display: inline-flex; vertical-align: -0.12em; margin-inline: 0.06em; align-items: center; }
+.told-pics img { width: 1.35em; height: 0.92em; object-fit: cover; clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); }
+.told-pics img + img { margin-left: -0.16em; }
+.told-bars { gap: 0.07em; height: 0.8em; }
+.told-bars span { width: 0.09em; height: 100%; background: var(--color-sakura); transform-origin: bottom; animation: told-bar 0.9s ease-in-out infinite alternate; }
+@keyframes told-bar { from { transform: scaleY(0.22); } }
+.told-icons { gap: 0.2em; color: var(--color-bone); }
+.told-icons svg { width: 0.66em; }
+
+/* the visitor's name, everywhere */
+.names { overflow: hidden; padding-block: 10px; }
+.names p { display: flex; width: max-content; font-size: clamp(62px, 13vw, 210px); line-height: 1.12; white-space: nowrap; margin-left: -12vw; text-wrap: nowrap; }
+.names span { padding-right: 0.14em; }
+.names span:nth-child(even) { color: var(--color-sakura); }
+.names i { font-style: normal; padding-left: 0.14em; color: var(--color-line); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .names p { animation: names-slide linear both; animation-timeline: view(); }
+    @keyframes names-slide { from { transform: translateX(calc(var(--way) * -11vw)); } to { transform: translateX(calc(var(--way) * 11vw)); } }
+  }
+}
+
+.last { position: relative; isolation: isolate; display: grid; align-content: center; min-height: 100svh; overflow: hidden; }
+.last .world-back { opacity: 0.6; }
+
+@media (max-width: 899px) {
+  .scene { --lean: 34px; }
+  .scene-open { align-content: start; padding-top: 92px; gap: 20px; }
+  .scene-open h1 { font-size: min(9.6vw, 9svh); letter-spacing: -0.06em; }
+  .scene-start { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .scene-start p { order: -1; font-size: 15px; }
+  .scene-start > a { display: none; }
+  [data-scene='prism'] .scene-cut::before { background: linear-gradient(color-mix(in srgb, var(--ground) 80%, transparent) 20%, transparent 66%); }
+  [data-scene='prism'] .c-stage { padding-top: 50svh; }
+  [data-scene='prism'] .c-scene { --w: 62cqi; }
+  .scene .scene-word { place-items: start center; padding: 88px 0 0; font-size: calc(94cqi / var(--wide)); }
+  .scene:not([data-scene='prism']) .c-stage { padding-bottom: 17svh; }
+  .scene-line p { font-size: 16px; }
+  .scene-cut::after { height: 55%; }
+  .worlds { --s: 0px; flex-direction: column; height: 660px; gap: 6px; margin: 0; }
+  .worlds button { margin: 0 0 -26px; clip-path: polygon(0 26px, 100% 0, 100% calc(100% - 26px), 0 100%); }
+  .worlds-view canvas { width: 100vw; height: 330px; top: 50%; translate: -50% -50%; }
+  .worlds .worlds-name, .worlds button:first-child .worlds-name { bottom: 34px; left: 18px; }
+}
+
+/* no scripts, or less motion: one screen after another */
+@media (prefers-reduced-motion: reduce) {
+  .told-bars span, [data-scene='loud'][data-visible] .site { animation: none; }
+  main header.sticky { position: absolute; }
+  .journey, .journey-stage { height: auto; position: relative; }
+  .scene { position: relative; height: 100svh; --in: 1 !important; --out: 0 !important; }
+  .scene-edge { display: none; }
+  .scene:not(:first-child) .scene-cut { clip-path: none; }
+}
+@media (scripting: none) {
+  .journey, .journey-stage { height: auto; position: relative; }
+  .scene { position: relative; height: 100svh; --in: 1 !important; }
+  .scene-edge { display: none; }
+  .scene:not(:first-child) .scene-cut { clip-path: none; }
+}

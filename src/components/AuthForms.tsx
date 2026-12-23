@@ -11,7 +11,7 @@ const inline = 'font-medium text-bone underline decoration-line underline-offset
 function Sent({ title, email, children }: { title: string; email: string; children: React.ReactNode }) {
   return (
     <div role="status" className="grid gap-4">
-      <h1 className="display text-4xl">{title}</h1>
+      <h1 className="display text-[clamp(38px,4.2vw,60px)]">{title}</h1>
       <p className="text-smoke">{children} <span className="font-medium break-all text-bone">{email}</span>. It can take a minute, and it sometimes lands in spam.</p>
     </div>
   );
@@ -21,7 +21,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: { tone: 's
   const [state, action, busy] = useActionState(login, null);
   return (
     <form action={action} className="grid gap-5">
-      <h1 className="display mb-3 text-4xl">Welcome back</h1>
+      <h1 className="display mb-3 text-[clamp(38px,4.2vw,60px)]">Welcome back</h1>
       {notice && !state && <Note tone={notice.tone}>{notice.text}</Note>}
       {state && !state.ok && <Note tone="error">{state.error}</Note>}
       <input type="hidden" name="next" value={next ?? ''} />
@@ -42,7 +42,7 @@ export function RegisterForm({ username, host }: { username: string; host: strin
   return (
     <form action={action} className="grid gap-5">
       <div className="mb-3 grid gap-3">
-        <h1 className="display text-4xl">Create your space</h1>
+        <h1 className="display text-[clamp(38px,4.2vw,60px)]">Create your space</h1>
         {username && <p className="text-smoke">You will claim <span className="font-medium break-all text-bone">{host}/{username}</span> in the next step.</p>}
       </div>
       {state && !state.ok && <Note tone="error">{state.error}</Note>}
@@ -60,7 +60,7 @@ export function ForgotForm() {
   if (state?.ok) return <Sent title="Check your email" email={state.data.email}>If there is an account for it, we sent a reset link to</Sent>;
   return (
     <form action={action} className="grid gap-5">
-      <h1 className="display mb-3 text-4xl">Reset your password</h1>
+      <h1 className="display mb-3 text-[clamp(38px,4.2vw,60px)]">Reset your password</h1>
       {state && !state.ok && <Note tone="error">{state.error}</Note>}
       <TextField label="Email" name="email" type="email" autoComplete="email" required />
       <Button type="submit" look="primary" size="lg" busy={busy} className="mt-2 w-full">{busy ? 'Sending' : 'Send reset link'}</Button>
@@ -73,7 +73,7 @@ export function ResetForm() {
   const [state, action, busy] = useActionState(setPassword, null);
   return (
     <form action={action} className="grid gap-5">
-      <h1 className="display mb-3 text-4xl">Choose a new password</h1>
+      <h1 className="display mb-3 text-[clamp(38px,4.2vw,60px)]">Choose a new password</h1>
       {state && !state.ok && <Note tone="error">{state.error}</Note>}
       <input type="hidden" name="then" value="dashboard" />
       <TextField label="New password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required hint="At least 8 characters." />

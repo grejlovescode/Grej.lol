@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: PageProps<'/claim'>) {
   return (
     <div className="wrap flex min-h-svh flex-col py-7">
       <Mark />
-      <main className="mx-auto my-auto w-full max-w-5xl py-14"><ClaimForm host={siteHost} initial={wanted} current={account?.username} /></main>
+      <main className="my-auto w-full py-10"><ClaimForm host={siteHost} initial={wanted} current={account?.username} /></main>
     </div>
   );
 }

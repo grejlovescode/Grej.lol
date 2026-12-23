@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { SiteMeta } from '@/lib/site/badges';
 import { inkOn } from '@/lib/site/color';
 import { fontCss } from '@/lib/site/options';
@@ -25,6 +25,8 @@ type Props = {
   /** Height of one screen, as CSS. Previews pass the height of the device they imitate. */
   screen?: string;
   meta?: SiteMeta;
+  /** Stands between the background and the card. Only the front page uses it. */
+  behind?: ReactNode;
 };
 const NO_META: SiteMeta = { views: 0, uid: 0, badges: [] };
 
@@ -91,7 +93,7 @@ function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
  * Draws a site. Layout responds to the width of this element, not the window,
  * so the same code is exact on the public page, in the editor and in thumbnails.
  */
-export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', screen = '100svh', meta = NO_META, focus }: Props) {
+export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', screen = '100svh', meta = NO_META, focus, behind }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { effects, layout } = site.theme;
   const still = mode === 'still';
@@ -142,6 +144,7 @@ export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', sc
     >
       {site.theme.typography.customFonts.length > 0 && <style dangerouslySetInnerHTML={{ __html: fontFaces(site) }} />}
       <Backdrop site={site} still={still} />
+      {behind}
       <StillContext value={still || mode === 'demo'}>
         <div className="s-page" inert={gate || undefined}><Card site={site} editing={mode === 'edit'} meta={meta} focus={focus} /></div>
       </StillContext>

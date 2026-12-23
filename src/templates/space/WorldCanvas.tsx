@@ -78,7 +78,7 @@ export function WorldCanvas({ world, from, to, accent, speed, still }: Props) {
       const scale = Math.min(1, 760 / Math.max(canvas.offsetWidth, canvas.offsetHeight, 1));
       shared.canvas.width = canvas.width = Math.max(1, Math.round(canvas.offsetWidth * scale));
       shared.canvas.height = canvas.height = Math.max(1, Math.round(canvas.offsetHeight * scale));
-      if (draw(shared, { world, from, to, accent }, 14, [0, 0], 0)) g.drawImage(shared.canvas, 0, 0);
+      if (draw(shared, { world, from, to, accent }, 14, [0, 0], 0)) { g.drawImage(shared.canvas, 0, 0); canvas.style.opacity = '1'; }
     };
     const size = new ResizeObserver(paint);
     size.observe(canvas);
@@ -102,9 +102,10 @@ export function WorldCanvas({ world, from, to, accent, speed, still }: Props) {
       last = now;
       time += (dt / 1000) * live.current.speed;
       const want = (name: string) => Number(root?.style.getPropertyValue(name)) || 0;
-      mouse[0] += (want('--px') - mouse[0]) * 0.05;
-      mouse[1] += (want('--py') - mouse[1]) * 0.05;
+      mouse[0] += (want('--sx') - mouse[0]) * 0.05;
+      mouse[1] += (-want('--sy') - mouse[1]) * 0.05;
       if (!draw(stage, live.current, time, mouse, want('--beat'))) return;
+      canvas.style.opacity = '1';
       // Thirty slow frames in a row: draw fewer pixels.
       slow = dt > 27 ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 30 && quality > 0.2) { quality *= 0.75; slow = 0; size(); }
@@ -120,5 +121,6 @@ export function WorldCanvas({ world, from, to, accent, speed, still }: Props) {
     return () => { cancelAnimationFrame(frame); resize.disconnect(); seen.disconnect(); };
   }, [still]);
 
-  return <canvas ref={ref} data-world={world} />;
+  // Black until the first frame is drawn, so the gradient shows until then.
+  return <canvas ref={ref} data-world={world} style={{ opacity: 0, transition: 'opacity 0.6s' }} />;
 }

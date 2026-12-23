@@ -52,7 +52,7 @@ for (const template of TEMPLATE_SLUGS) {
     await page.getByLabel('Status').fill('Here');
     await page.getByLabel('Location').fill('Somewhere');
     await panel(page, 'Links');
-    await page.getByRole('button', { name: 'Discord', exact: true }).click();
+    await settings.getByRole('button', { name: 'Discord', exact: true }).click();
     await page.getByLabel('Address').fill('discord.gg/example');
     if (template === 'bare') await settings.getByText('Buttons', { exact: true }).click(); // without a card, corners and borders belong to these
     await panel(page, 'Sections');

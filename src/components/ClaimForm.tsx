@@ -18,9 +18,9 @@ export function ClaimForm({ host, initial, current }: { host: string; initial: s
   const shown = display ?? name;
   const bad = status === 'taken' || status === 'reserved' || (status === 'invalid' && name.length > 2);
   return (
-    <div className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-2">
+    <div className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-[1fr_1.15fr]">
       <form action={action}>
-        <h1 className="display text-[clamp(34px,4.4vw,58px)]">Claim your username</h1>
+        <h1 className="display text-[clamp(38px,4.8vw,72px)]">Claim your username</h1>
         <label className="display mt-9 flex items-baseline border-b-2 border-bone/35 pb-2 text-[clamp(22px,2.6vw,32px)] focus-within:border-sakura">
           <span className="text-smoke">{host}<span className="text-sakura">/</span></span>
           <input name="username" value={name} onChange={(e) => set(e.target.value)} aria-label="Username" aria-describedby="name-note" aria-invalid={bad || undefined} autoFocus required placeholder="yourname"
@@ -37,7 +37,7 @@ export function ClaimForm({ host, initial, current }: { host: string; initial: s
         {state && !state.ok && <div className="mt-6"><Note tone="error">{state.error}</Note></div>}
         <Button type="submit" look="primary" size="lg" className="mt-9" busy={busy} disabled={bad || name === ''}>{busy ? 'Claiming' : 'Claim and customize'}</Button>
       </form>
-      <SitePreview site={starterSite(shown || 'yourname', look)} frame={{ width: 760, height: 620 }} style={{ aspectRatio: '760 / 620' }} motion="moving" label="Your first card" />
+      <SitePreview site={starterSite(shown || 'yourname', look)} frame={{ width: 860, height: 900 }} style={{ aspectRatio: '860 / 900' }} className="cut" motion="moving" label="Your first card" />
     </div>
   );
 }
