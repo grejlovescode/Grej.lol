@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Tracker } from '@/components/Tracker';
+import { Remix } from '@/components/Remix';
+import { toLook } from '@/lib/site/look';
 import { getPublicSite } from '@/lib/data/public';
 import { siteHost, siteUrl } from '@/lib/env';
 import { SiteRenderer } from '@/templates/SiteRenderer';
@@ -47,6 +49,7 @@ export default async function Page({ params }: PageProps<'/[username]'>) {
       <main><SiteRenderer site={found.site} meta={found.meta} /></main>
       <footer className="flex flex-wrap justify-between gap-x-8 gap-y-1 bg-void px-5 py-4 text-sm text-smoke">
         <Link href="/" className="hover:text-bone">Made with GREJ.LOL<span className="text-sakura">/</span></Link>
+        {found.site.theme.layout.remix && <Remix look={toLook(found.site)} />}
         <Link href={`/report?site=${found.username}`} rel="nofollow" className="hover:text-bone">Report</Link>
       </footer>
       <Tracker username={found.username} />

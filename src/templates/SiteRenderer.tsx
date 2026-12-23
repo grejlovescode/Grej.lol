@@ -3,19 +3,25 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { SiteMeta } from '@/lib/site/badges';
 import { inkOn } from '@/lib/site/color';
-import { FONTS } from '@/lib/site/options';
+import { fontCss } from '@/lib/site/options';
 import type { SiteDoc } from '@/lib/site/types';
 import { Card } from './Card';
-import { AudioPlayer, EnterScreen } from './Entry';
+import { EnterScreen } from './Entry';
+import { Player } from './Player';
+import { useViewpoint } from './space/Scene';
+import { WorldCanvas } from './space/WorldCanvas';
 import { Particles, type Kind } from './Particles';
 import { StillContext } from './shared';
 import './site.css';
 import './card.css';
+import './space/space.css';
 
 type Props = {
   site: SiteDoc;
-  /** live: the public page. edit: the editor canvas. still: a thumbnail, no motion or interaction. */
-  mode?: 'live' | 'edit' | 'still';
+  /** live: the public page. edit: the editor canvas. still: a thumbnail. demo: moves, but its links go nowhere. */
+  mode?: 'live' | 'edit' | 'still' | 'demo';
+  /** The section to turn to, in layouts that show one card at a time. */
+  focus?: string | null;
   /** Height of one screen, as CSS. Previews pass the height of the device they imitate. */
   screen?: string;
   meta?: SiteMeta;
@@ -27,7 +33,7 @@ function variables(site: SiteDoc, screen: string): CSSProperties {
   return {
     '--bg': colors.background, '--text': colors.text, '--muted': colors.muted, '--accent': colors.accent, '--border': colors.border,
     '--on-accent': inkOn(colors.accent),
-    '--head': FONTS[t.headingFont].css, '--body': FONTS[t.bodyFont].css,
+    '--head': fontCss(t.headingFont), '--body': fontCss(t.bodyFont),
     '--hs': t.headingScale, '--ns': t.nameScale, '--bw': t.bodyWeight, '--hw': t.headingWeight, '--ls': `${t.letterSpacing}em`,
     '--hst': t.headingFont === 'archivo' ? '118%' : 'normal', '--bst': t.bodyFont === 'archivo' ? '110%' : 'normal',
     '--fs': `${t.bodySize}px`, '--lh': t.lineHeight,
@@ -37,9 +43,28 @@ function variables(site: SiteDoc, screen: string): CSSProperties {
     '--co': `${layout.cardOpacity * 100}%`, '--cb': `${layout.cardBlur}px`, '--cr': `${layout.cardRadius}px`, '--cw': `${layout.cardWidth}px`,
     ...(site.theme.effects.cursor === 'custom' && site.theme.effects.cursorUrl
       ? { cursor: `url("${encodeURI(site.theme.effects.cursorUrl).replace(/["'()\\]/g, '')}") 4 4, auto` } : {}),
+    '--mo': layout.motion, '--dp': layout.depth, '--th': `${layout.thickness}px`,
     '--as': `${layout.avatarSize}px`, '--ar': `${layout.avatarRadius}%`,
     '--screen': screen,
   } as CSSProperties;
+}
+
+const cssUrl = (url: string) => encodeURI(url).replace(/["'()\\]/g, '');
+/** Uploaded fonts. The id was checked to be a UUID, and the address cannot leave the quotes. */
+const fontFaces = (site: SiteDoc) => site.theme.typography.customFonts.filter((f) => f.url)
+  .map((f) => `@font-face{font-family:"custom-${f.id}";src:url("${cssUrl(f.url)}");font-display:swap}`).join('');
+
+/** Pictures that take turns. The next one is fetched while the current one is showing. */
+function Slides({ urls, seconds, still }: { urls: string[]; seconds: number; still: boolean }) {
+  const [at, setAt] = useState(0);
+  const count = urls.length;
+  useEffect(() => {
+    if (still || count < 2) return;
+    const timer = setInterval(() => { if (!document.hidden) setAt((n) => n + 1); }, seconds * 1000);
+    return () => clearInterval(timer);
+  }, [count, seconds, still]);
+  const now = at % count;
+  return urls.map((url, i) => (i === now || (!still && (i === (now + 1) % count || i === (now + count - 1) % count))) && <img key={`${i}-${url}`} src={url} alt="" data-show={i === now || undefined} />);
 }
 
 const isParticles = (v: string): v is Kind => ['snow', 'rain', 'stars', 'petals'].includes(v);
@@ -48,10 +73,11 @@ function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
   const { background: b, effects } = site.theme;
   return (
     <div className="s-back" aria-hidden="true">
-      <div className="s-back-in" data-type={b.type}>
-        {b.type === 'image' && b.imageUrl && <img src={b.imageUrl} alt="" />}
+      <div className="s-back-in" data-type={b.type} data-parallax={b.parallax || undefined}>
+        {b.type === 'image' && b.imageUrl && <Slides urls={[b.imageUrl, ...b.slides.filter(Boolean)]} seconds={b.slideSeconds} still={still} />}
+        {b.type === 'world' && <WorldCanvas world={b.world} from={b.gradientFrom} to={b.gradientTo} accent={site.theme.colors.accent} speed={b.worldSpeed} still={still} />}
         {b.type === 'video' && b.videoUrl && <video key={b.videoUrl} src={b.videoUrl} autoPlay={!still} muted loop playsInline preload={still ? 'metadata' : 'auto'} />}
-        {(b.type === 'image' || b.type === 'video') && <i className="s-dim" />}
+        {(b.type === 'image' || b.type === 'video' || b.type === 'world') && <i className="s-dim" />}
         {b.pattern !== 'none' && <i className={`s-pattern s-p-${b.pattern}`} />}
         {isParticles(effects.ambient) ? <Particles kind={effects.ambient} still={still} />
           : effects.ambient !== 'none' && <i className={`s-ambient s-${effects.ambient}`} />}
@@ -65,12 +91,14 @@ function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
  * Draws a site. Layout responds to the width of this element, not the window,
  * so the same code is exact on the public page, in the editor and in thumbnails.
  */
-export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', screen = '100svh', meta = NO_META }: Props) {
+export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', screen = '100svh', meta = NO_META, focus }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const { effects, layout } = site.theme;
   const still = mode === 'still';
   const [entered, setEntered] = useState(false);
   const gate = effects.enter && mode === 'live' && !entered;
+
+  useViewpoint(root, !still);
 
   // Entrance animations are plain CSS and play on load. This only holds back the
   // ones below the fold, so the page is complete without JavaScript.
@@ -109,14 +137,15 @@ export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', sc
   return (
     <div
       ref={root} className={`site t-${site.template}`} style={variables(site, screen)} data-mode={mode}
-      data-align={layout.align} data-hover={effects.hover} data-entrance={still ? 'none' : effects.entrance} data-cursor={effects.cursor} data-gate={gate || undefined}
+      data-align={layout.align} data-hover={effects.hover} data-entrance={still || mode === 'demo' ? 'none' : effects.entrance} data-cursor={effects.cursor} data-gate={gate || undefined}
       data-case={site.theme.typography.headingCase}
     >
+      {site.theme.typography.customFonts.length > 0 && <style dangerouslySetInnerHTML={{ __html: fontFaces(site) }} />}
       <Backdrop site={site} still={still} />
-      <StillContext value={still}>
-        <div className="s-page" inert={gate || undefined}><Card site={site} editing={mode === 'edit'} inert={mode !== 'live'} meta={meta} /></div>
+      <StillContext value={still || mode === 'demo'}>
+        <div className="s-page" inert={gate || undefined}><Card site={site} editing={mode === 'edit'} meta={meta} focus={focus} /></div>
       </StillContext>
-      {mode === 'live' && effects.audioUrl && <AudioPlayer key={effects.audioUrl} src={effects.audioUrl} title={effects.audioTitle} volume={effects.volume} play={entered} />}
+      {mode === 'live' && effects.tracks.some((t) => t.url) && <Player key={effects.tracks.map((t) => t.id).join()} effects={{ ...effects, tracks: effects.tracks.filter((t) => t.url) }} play={entered} />}
       {gate && <EnterScreen text={effects.enterText} onEnter={() => setEntered(true)} />}
       {effects.cursor === 'crosshair' && !still && <i className="s-cross" aria-hidden="true" />}
     </div>

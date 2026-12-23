@@ -11,7 +11,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: http: data: blob:",
   "media-src 'self' https: http: blob:",
-  "font-src 'self'",
+  `font-src 'self' ${supabase}`,
   // lanyard.rest: live Discord status, only on pages whose owner turned it on.
   `connect-src 'self' https://api.lanyard.rest ${supabase} ${dev ? 'ws:' : ''}`,
   'frame-src https://open.spotify.com https://w.soundcloud.com https://embed.music.apple.com https://www.youtube-nocookie.com https://player.vimeo.com',

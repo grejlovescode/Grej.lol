@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getAccount, requireUser } from '../data/account';
 import { dbError, fail, ok, type Result } from '../result';
 import { CATEGORY_KEYS } from '../site/options';
+import { parseLook } from '../site/look';
 import { siteSchema } from '../site/schema';
 import { starterSite } from '../site/starter';
 import type { SiteDoc } from '../site/types';
@@ -72,7 +73,7 @@ export async function claim(_: unknown, form: FormData): Promise<Result> {
     ? await supabase.from('profiles').update(row).eq('user_id', user.id)
     : await supabase.from('profiles').insert({ ...row, user_id: user.id });
   if (error) return error.code === '23505' ? fail('Someone just took that username. Try another.', 'taken') : dbError(error, 'claim');
-  const saved = await saveSite(starterSite(displayName), account?.revision ?? 0);
+  const saved = await saveSite(starterSite(displayName, parseLook(form.get('look'))), account?.revision ?? 0);
   if (!saved.ok) return saved;
   redirect('/editor');
 }

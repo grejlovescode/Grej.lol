@@ -28,6 +28,7 @@ The app needs a program that keeps running. Ask whoever runs the server, or look
 4. **Authentication → Emails**: paste the files from `supabase/templates` into the matching templates (confirm sign up, reset password, change email address). They work in any browser. The default ones only work in the browser that asked for them.
 5. **Authentication → Emails → SMTP settings**: add your own mail service. Supabase's built-in sender is for testing and only sends a few emails an hour.
 6. **Project settings → API**: copy the project URL and the `anon` (or publishable) key. Never put the `service_role` key anywhere near this app.
+7. **Optional, for the Connect Discord button.** Create an application at [discord.com/developers](https://discord.com/developers/applications). Under OAuth2, add the callback address that Supabase shows in **Authentication → Providers → Discord**. Enter the client ID and secret there, and turn on **Allow manual linking** in the Authentication settings. Until you do, the button stays hidden and people type their Discord ID instead.
 
 ## 3. Build
 

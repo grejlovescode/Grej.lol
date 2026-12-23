@@ -11,12 +11,13 @@ import { Note } from '../ui/fields';
 import { Icon } from '../ui/icons';
 import { IconButton } from './controls';
 import { BackgroundPanel, BadgesPanel, ColorsPanel, DesignPanel, EffectsPanel, LinksPanel, MusicPanel, ProfilePanel, ProjectsPanel, SectionsPanel, TypographyPanel } from './panels';
+import { DiscordPanel } from './DiscordPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { useEditor, type SaveState } from './useEditor';
 
 const PANELS = {
   profile: 'Profile', links: 'Links', design: 'Design', background: 'Background', typography: 'Text', colors: 'Colors',
-  effects: 'Effects', music: 'Music', badges: 'Badges', sections: 'Sections', projects: 'Projects', settings: 'Settings',
+  effects: 'Effects', music: 'Music', discord: 'Discord', badges: 'Badges', sections: 'Sections', projects: 'Projects', settings: 'Settings',
 } as const;
 export type PanelKey = keyof typeof PANELS;
 
@@ -32,10 +33,10 @@ export function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () =
   );
 }
 
-export function Editor({ account, host, meta }: { account: Pick<Account, 'site' | 'revision' | 'publishedRevision' | 'profileId' | 'username' | 'suspended'>; host: string; meta: SiteMeta }) {
+export function Editor({ account, host, meta, discord = null }: { account: Pick<Account, 'site' | 'revision' | 'publishedRevision' | 'profileId' | 'username' | 'suspended'>; host: string; meta: SiteMeta; discord?: string | null }) {
   const editor = useEditor(account);
   const { doc, edit, undo, redo } = editor;
-  const [panel, setPanel] = useState<PanelKey>('profile');
+  const [panel, setPanel] = useState<PanelKey>(discord ? 'discord' : 'profile');
   const [section, setSection] = useState<string | null>(null);
   const [chosen, setDevice] = useState<Device | null>(null);
   const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
@@ -88,6 +89,8 @@ export function Editor({ account, host, meta }: { account: Pick<Account, 'site' 
   const scale = room.width ? Math.min(1, room.width / width) : 0;
   const screen = device === 'desktop' && room.height && scale ? room.height / scale : height;
   const live = editor.live;
+  // Layouts that show one card at a time turn to the one being edited.
+  const focus = panel === 'sections' ? section : panel === 'projects' ? doc.sections.find((s) => s.type === 'projects')?.id : panel === 'profile' || panel === 'links' || panel === 'badges' || panel === 'discord' ? 'main' : null;
   const props = { doc, edit: (...args: Parameters<typeof edit>) => { setJustPublished(false); edit(...args); }, profileId: account.profileId };
 
   return (
@@ -137,7 +140,7 @@ export function Editor({ account, host, meta }: { account: Pick<Account, 'site' 
               <div className="relative mx-auto" style={{ width: width * scale }}>
                 <Scaled scale={scale} width={width}>
                   <div onClickCapture={pick} className="[&_[data-edit]]:cursor-pointer [&_[data-edit]:hover]:outline-2 [&_[data-edit]:hover]:-outline-offset-2 [&_[data-edit]:hover]:outline-sakura/70">
-                    <SiteRenderer key={`${doc.template}`} site={doc} mode="edit" meta={meta} screen={`${screen}px`} />
+                    <SiteRenderer key={`${doc.template}`} site={doc} mode="edit" focus={focus} meta={meta} screen={`${screen}px`} />
                   </div>
                 </Scaled>
               </div>
@@ -156,6 +159,7 @@ export function Editor({ account, host, meta }: { account: Pick<Account, 'site' 
           {panel === 'links' && <LinksPanel {...props} />}
           {panel === 'projects' && <ProjectsPanel {...props} />}
           {panel === 'music' && <MusicPanel {...props} />}
+          {panel === 'discord' && <DiscordPanel {...props} outcome={discord} onSave={editor.save} />}
           {panel === 'badges' && <BadgesPanel {...props} badges={meta.badges} />}
           {panel === 'effects' && <EffectsPanel {...props} />}
           {panel === 'settings' && <SettingsPanel editor={editor} username={account.username} host={host} suspended={account.suspended} />}

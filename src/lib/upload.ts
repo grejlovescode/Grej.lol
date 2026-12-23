@@ -1,21 +1,23 @@
 import { fail, ok, type Result } from './result';
 import { browserClient } from './supabase/browser';
 
-const MAX_BYTES = 15 * 1024 * 1024;
+const MB = 1024 * 1024;
+const MAX_MB: Record<MediaKind, number> = { image: 15, cursor: 15, video: 30, audio: 20, font: 3 };
 const MAX_SIDE = 2000;
 const EXT: Record<string, string> = {
   'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm',
+  'font/woff2': 'woff2', 'font/woff': 'woff', 'font/ttf': 'ttf', 'font/otf': 'otf',
   'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav',
 };
 // Browsers disagree on these names.
 const ALIAS: Record<string, string> = { 'audio/x-m4a': 'audio/mp4', 'audio/m4a': 'audio/mp4', 'audio/mp3': 'audio/mpeg', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav' };
 
 const images = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
-export const ACCEPT = { image: images, cursor: images, video: 'video/mp4,video/webm', audio: '.mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav' } as const;
+export const ACCEPT = { image: images, cursor: images, video: 'video/mp4,video/webm', audio: '.mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav', font: '.woff2,.woff,.ttf,.otf' } as const;
 export type MediaKind = keyof typeof ACCEPT;
 const WRONG: Record<MediaKind, string> = {
   image: 'Use a PNG, JPG, WebP, AVIF or GIF image.', cursor: 'Use a PNG, JPG, WebP, AVIF or GIF image.',
-  video: 'Use an MP4 or WebM video.', audio: 'Use an MP3, M4A, OGG or WAV file.',
+  video: 'Use an MP4 or WebM video.', audio: 'Use an MP3, M4A, OGG or WAV file.', font: 'Use a WOFF2, WOFF, TTF or OTF font.',
 };
 
 /** Shrinks and re-encodes pictures before they leave the device. This also drops location data. */
@@ -34,8 +36,14 @@ async function compress(file: File, maxSide: number): Promise<Blob> {
   return blob;
 }
 
+/** Browsers often do not know what a font file is, so look at how it starts. */
+async function fontType(file: File): Promise<string> {
+  const start = new TextDecoder('latin1').decode(await file.slice(0, 4).arrayBuffer());
+  return { wOF2: 'font/woff2', wOFF: 'font/woff', OTTO: 'font/otf', true: 'font/ttf', '\0\u0001\0\0': 'font/ttf' }[start] ?? '';
+}
+
 export async function uploadMedia(file: File, profileId: string, kind: MediaKind): Promise<Result<string>> {
-  const type = ALIAS[file.type] ?? file.type;
+  const type = kind === 'font' ? await fontType(file) : (ALIAS[file.type] ?? file.type);
   const family = kind === 'cursor' ? 'image' : kind;
   if (!(type in EXT) || !type.startsWith(`${family}/`)) return fail(WRONG[kind]);
   let body: Blob = file;
@@ -46,7 +54,14 @@ export async function uploadMedia(file: File, profileId: string, kind: MediaKind
       return fail('That image could not be read. Try saving it again as a PNG or JPG.');
     }
   }
-  if (body.size > MAX_BYTES) return fail('That file is over 15 MB. Use a smaller one.');
+  if (kind === 'font') {
+    try {
+      await new FontFace('check', await file.arrayBuffer()).load();
+    } catch {
+      return fail('That font file is damaged, or not a font.');
+    }
+  }
+  if (body.size > MAX_MB[kind] * MB) return fail(`That file is over ${MAX_MB[kind]} MB. Use a smaller one.`);
   const contentType = family === 'image' ? body.type : type;
 
   const storage = browserClient().storage.from('media');

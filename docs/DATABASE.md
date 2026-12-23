@@ -12,11 +12,11 @@ Three migrations in `supabase/migrations` create everything: tables, functions, 
 | `profile_badges` | Who has which badge | Everyone, through `get_public_site()` |
 | `published_sites` | The public snapshot of each site | Everyone, if the owner allows discovery. Otherwise only by address, through `get_public_site()` |
 | `analytics` | Views and clicks | Owner, as totals, through `site_analytics()` |
-| `templates` | The four card layouts | Everyone |
+| `templates` | The card layouts | Everyone |
 | `reports` | Reports from visitors | Moderators, through `moderation_queue()` |
 | `moderators`, `reserved_usernames` | Lists you manage yourself | Nobody through the API |
 
-Uploads go to the public `media` bucket, in a folder named after the profile. Owners can write only to their own folder: 120 files, 15 MB each, images, video and audio.
+Uploads go to the public `media` bucket, in a folder named after the profile. Owners can write only to their own folder: 120 files of up to 30 MB each: images, video, audio and fonts. The app asks for less: 15 MB for images, 20 MB for a song, 3 MB for a font.
 
 ## Functions
 

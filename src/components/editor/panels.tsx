@@ -1,21 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { contrast } from '@/lib/site/color';
-import { FONTS, FONT_KEYS, LIMITS, PLATFORMS, SECTION_TYPES, type FontKey, type Platform } from '@/lib/site/options';
-import type { Background, Colors, Effects, Layout, Project, Section, SectionType, SiteDoc, SiteProfile, SocialLink, Typography } from '@/lib/site/types';
+import { FONTS, FONT_KEYS, fontCss, LIMITS, PLATFORMS, SECTION_TYPES, TEMPLATE_SLUGS, WORLDS, WORLD_KEYS, type AnyFont, type Platform, type TemplateSlug, type World } from '@/lib/site/options';
+import type { Background, Colors, Effects, Layout, Project, Section, SectionType, SiteDoc, SiteProfile, SocialLink, Track, Typography } from '@/lib/site/types';
+import { readLook, subscribeLook, surprise } from '@/lib/site/look';
+import { WorldCanvas } from '@/templates/space/WorldCanvas';
 import { embedFor, normalizeLink, normalizeUrl } from '@/lib/site/urls';
 import { BADGES, BADGE_KEYS, type Badge } from '@/lib/site/badges';
 import { BadgeIcon } from '@/templates/Badges';
 import { applyLook, LAYOUTS, LOOK_KEYS, LOOKS, SCENES } from '@/templates/themes';
 import { Button } from '../ui/Button';
 import { Choice, RangeField, Switch, TextArea, TextField } from '../ui/fields';
-import { ColorField, Group, IconButton, MediaField, SortList, UrlField } from './controls';
+import { ColorField, Group, IconButton, MediaField, SortList, UploadMany, UrlField } from './controls';
 import type { Edit } from './useEditor';
 
 export type PanelProps = { doc: SiteDoc; edit: Edit; profileId: string };
 
-const useParts = ({ doc, edit }: PanelProps) => ({
+export const useParts = ({ doc, edit }: PanelProps) => ({
   profile: (patch: Partial<SiteProfile>) => edit((d) => ({ ...d, profile: { ...d.profile, ...patch } }), `profile.${Object.keys(patch)}`),
   colors: (patch: Partial<Colors>) => edit((d) => ({ ...d, theme: { ...d.theme, colors: { ...d.theme.colors, ...patch } } }), `colors.${Object.keys(patch)}`),
   type: (patch: Partial<Typography>) => edit((d) => ({ ...d, theme: { ...d.theme, typography: { ...d.theme.typography, ...patch } } }), `type.${Object.keys(patch)}`),
@@ -29,7 +31,7 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 const px = (v: number) => `${v}px`;
 
 export function ProfilePanel(props: PanelProps) {
-  const { profile: set, effects } = useParts(props);
+  const { profile: set } = useParts(props);
   const { profile } = props.doc;
   return (
     <Group>
@@ -39,9 +41,25 @@ export function ProfilePanel(props: PanelProps) {
       <TextArea label="Bio" value={profile.bio} maxLength={600} hint="With the typewriter effect, each line is typed in turn." onChange={(e) => set({ bio: e.target.value })} />
       <TextField label="Status" value={profile.status} maxLength={80} placeholder="Open to work" onChange={(e) => set({ status: e.target.value })} />
       <TextField label="Location" value={profile.location} maxLength={60} hint="Optional. A city is plenty." onChange={(e) => set({ location: e.target.value })} />
-      <TextField label="Discord user ID" value={props.doc.theme.effects.discordId} maxLength={20} inputMode="numeric" placeholder="123456789012345678"
-        hint="Shows your live status and what you play or listen to. Join discord.gg/lanyard first: that free service is where the status comes from."
-        onChange={(e) => effects({ discordId: e.target.value.replace(/\D/g, '') })} />
+    </Group>
+  );
+}
+
+const LAYOUT_NAMES = Object.fromEntries(TEMPLATE_SLUGS.map((s) => [s, LAYOUTS[s].name])) as Record<TemplateSlug, string>;
+
+/** A design taken from someone's page or made on the front page. */
+function Saved({ edit }: { edit: Edit }) {
+  const look = useSyncExternalStore(subscribeLook, readLook, () => null);
+  if (!look) return null;
+  return (
+    <Group title="Design you picked up">
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-end justify-end rounded-sm p-1.5" style={{ background: `linear-gradient(${look.theme.background.gradientFrom}, ${look.theme.background.gradientTo})` }}>
+          <i className="size-3.5 rounded-full" style={{ background: look.theme.colors.accent }} />
+        </span>
+        <span className="flex-1 text-[15px]">{LAYOUTS[look.template].name}</span>
+        <Button size="sm" onClick={() => edit((d) => ({ ...d, template: look.template, theme: { ...look.theme, effects: { ...look.theme.effects, tracks: d.theme.effects.tracks, enter: d.theme.effects.enter, enterText: d.theme.effects.enterText, volume: d.theme.effects.volume, discordId: d.theme.effects.discordId }, typography: { ...look.theme.typography, customFonts: d.theme.typography.customFonts } } }))}>Use it</Button>
+      </div>
     </Group>
   );
 }
@@ -51,7 +69,9 @@ export function DesignPanel(props: PanelProps) {
   const { doc, edit } = props;
   return (
     <>
+      <Saved edit={edit} />
       <Group title="Looks">
+        <Button look="solid" onClick={() => edit((d) => ({ ...d, ...surprise(d.theme) }))}>Surprise me</Button>
         <div className="grid grid-cols-4 gap-2">
           {LOOK_KEYS.map((key) => (
             <button key={key} type="button" onClick={() => edit((d) => ({ ...d, theme: applyLook(d.theme, key) }))} className="group text-left text-[13px] font-medium text-smoke hover:text-bone">
@@ -62,11 +82,12 @@ export function DesignPanel(props: PanelProps) {
             </button>
           ))}
         </div>
-        <p className="text-sm text-smoke">Changes colors, font, background and effects together. Your own background stays.</p>
+        <p className="text-sm text-smoke">A look changes colors, font, background and effects together. Surprise me also changes the layout. Your own background, songs and text stay, and Undo brings everything back.</p>
       </Group>
       <Group title="Layout">
-        <Choice label="Card layout" columns={2} value={doc.template} options={{ card: LAYOUTS.card.name, banner: LAYOUTS.banner.name, split: LAYOUTS.split.name, bare: LAYOUTS.bare.name }}
+        <Choice label="Card layout" columns={2} value={doc.template} options={LAYOUT_NAMES}
           onChange={(template) => edit((d) => ({ ...d, template, theme: { ...d.theme, layout: { ...d.theme.layout, ...LAYOUTS[template].layout } } }))} />
+        <p className="text-sm text-smoke">{LAYOUTS[doc.template].line}{(doc.template === 'prism' || doc.template === 'tunnel') && ' Drag it, or use the dots.'}</p>
         <Choice label="Alignment" value={layout.align} options={{ left: 'Left', center: 'Center', right: 'Right' }} onChange={(align) => set({ align })} />
         <RangeField label="Spacing" min={0.5} max={1.8} step={0.05} value={layout.spacing} format={percent} onChange={(spacing) => set({ spacing })} />
       </Group>
@@ -79,7 +100,17 @@ export function DesignPanel(props: PanelProps) {
         ) : <p className="text-sm text-smoke">This layout has no card to fade or blur. Rounded corners still shape your buttons and images.</p>}
         <RangeField label="Rounded corners" min={0} max={40} step={1} value={layout.cardRadius} format={px} onChange={(cardRadius) => set({ cardRadius })} />
         <RangeField label="Width" min={320} max={900} step={10} value={layout.cardWidth} format={px} onChange={(cardWidth) => set({ cardWidth })} />
-        <Switch label="Tilt towards the mouse" checked={layout.cardTilt} onChange={(cardTilt) => set({ cardTilt })} hint="See it in Preview." />
+      </Group>
+      <Group title="3D">
+        <RangeField label="Movement" min={0} max={2} step={0.1} value={layout.motion} format={(v) => (v === 0 ? 'Off' : percent(v))} onChange={(motion) => set({ motion })} />
+        <RangeField label="Depth" min={0} max={1.5} step={0.1} value={layout.depth} format={(v) => (v === 0 ? 'Flat' : percent(v))} onChange={(depth) => set({ depth })} />
+        {doc.template !== 'bare' && (
+          <>
+            <RangeField label="Glass thickness" min={0} max={60} step={2} value={layout.thickness} format={px} onChange={(thickness) => set({ thickness })} />
+            <Choice label="Finish" columns={3} value={layout.finish} options={{ none: 'Clear', gloss: 'Gloss', holo: 'Hologram' }} onChange={(finish) => set({ finish })} />
+          </>
+        )}
+        <p className="text-sm text-smoke">The page turns with the mouse. On Android phones it turns with the phone, and elsewhere it sways on its own.</p>
       </Group>
       <Group title="Avatar">
         <Switch label="Show avatar" checked={layout.showAvatar} onChange={(showAvatar) => set({ showAvatar })} />
@@ -96,6 +127,9 @@ export function DesignPanel(props: PanelProps) {
         <Switch label="Location" checked={layout.showLocation} onChange={(showLocation) => set({ showLocation })} />
         <Switch label="View count" checked={layout.showViews} onChange={(showViews) => set({ showViews })} />
         <Switch label="User number" checked={layout.showUid} onChange={(showUid) => set({ showUid })} hint="Counts up from the first person who joined." />
+      </Group>
+      <Group title="Sharing">
+        <Switch label="Let others reuse this design" checked={layout.remix} onChange={(remix) => set({ remix })} hint="Visitors can start their page from your colors and layout. Your text, uploads, songs and links are never copied." />
       </Group>
     </>
   );
@@ -131,16 +165,34 @@ export function BackgroundPanel(props: PanelProps) {
   const { background: set, colors, theme } = useParts(props);
   const b = theme.background;
   const media = b.type === 'image' || b.type === 'video';
+  const slides = b.slides.map((url, i) => ({ id: `${i}-${url}`, url }));
   return (
     <>
       <Group>
-        <Choice label="Type" value={b.type} options={{ solid: 'Solid', gradient: 'Gradient', image: 'Image', video: 'Video' }} onChange={(type) => set({ type, ...(type === 'image' && !b.imageUrl && { imageUrl: SCENES[0] }) })} />
+        <Choice label="Type" columns={3} value={b.type} options={{ world: '3D world', image: 'Image', video: 'Video', gradient: 'Gradient', solid: 'Solid' }} onChange={(type) => set({ type, ...(type === 'image' && !b.imageUrl && { imageUrl: SCENES[0] }) })} />
         {b.type === 'solid' && <ColorField label="Color" value={theme.colors.background} onChange={(background) => colors({ background })} />}
         {b.type === 'gradient' && (
           <>
             <ColorField label="From" value={b.gradientFrom} onChange={(gradientFrom) => set({ gradientFrom })} />
             <ColorField label="To" value={b.gradientTo} onChange={(gradientTo) => set({ gradientTo })} />
             <RangeField label="Angle" min={0} max={360} step={5} value={b.gradientAngle} format={(v) => `${v}°`} onChange={(gradientAngle) => set({ gradientAngle })} />
+          </>
+        )}
+        {b.type === 'world' && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {WORLD_KEYS.map((key: World) => (
+                <button key={key} type="button" aria-pressed={b.world === key} onClick={() => set({ world: key })} className="text-left text-[13px] font-medium text-smoke outline-offset-2 hover:text-bone aria-pressed:text-bone aria-pressed:[&>span]:outline-2">
+                  <span className="mb-1 block aspect-[3/2] overflow-hidden outline-sakura [&>canvas]:block [&>canvas]:size-full"><WorldCanvas world={key} from={b.gradientFrom} to={b.gradientTo} accent={theme.colors.accent} speed={1} still /></span>
+                  {WORLDS[key]}
+                </button>
+              ))}
+            </div>
+            <ColorField label="Color" value={b.gradientFrom} onChange={(gradientFrom) => set({ gradientFrom })} />
+            <ColorField label="Shadow" value={b.gradientTo} onChange={(gradientTo) => set({ gradientTo })} />
+            <ColorField label="Light" value={theme.colors.accent} onChange={(accent) => colors({ accent })} />
+            <RangeField label="Speed" min={0} max={3} step={0.1} value={b.worldSpeed} format={(v) => (v === 0 ? 'Still' : percent(v))} onChange={(worldSpeed) => set({ worldSpeed })} />
+            <RangeField label="Overlay" min={0} max={1} step={0.05} value={b.dim} format={percent} onChange={(dim) => set({ dim })} />
           </>
         )}
         {b.type === 'image' && (
@@ -156,16 +208,35 @@ export function BackgroundPanel(props: PanelProps) {
                 ))}
               </div>
             </div>
+            {b.imageUrl && (
+              <div className="grid gap-3">
+                <div>
+                  <p className="text-sm font-medium">Slideshow</p>
+                  <p className="text-sm text-smoke">Add more pictures and they take turns after the first.</p>
+                </div>
+                <SortList items={slides} onChange={(next) => set({ slides: next.map((s) => s.url) })} render={(s, tools) => (
+                  <div className="flex items-center gap-1 p-1">
+                    {tools}
+                    <img src={s.url} alt="" className="h-10 min-w-0 flex-1 object-cover" />
+                    <IconButton icon="trash" danger label="Remove picture" onClick={() => set({ slides: slides.filter((x) => x.id !== s.id).map((x) => x.url) })} />
+                  </div>
+                )} />
+                <UploadMany kind="image" label="Add pictures" room={LIMITS.slides - b.slides.length} profileId={props.profileId}
+                  onDone={(files) => props.edit((d) => ({ ...d, theme: { ...d.theme, background: { ...d.theme.background, slides: [...d.theme.background.slides, ...files.map((f) => f.url)].slice(0, LIMITS.slides) } } }))} />
+                {b.slides.length > 0 && <RangeField label="Time per picture" min={3} max={60} step={1} value={b.slideSeconds} format={(v) => `${v} s`} onChange={(slideSeconds) => set({ slideSeconds })} />}
+              </div>
+            )}
           </>
         )}
         {b.type === 'video' && (
           <>
             <MediaField label="Video" kind="video" value={b.videoUrl} onChange={(videoUrl) => set({ videoUrl })} profileId={props.profileId} />
-            <p className="text-sm text-smoke">MP4 or WebM, up to 15 MB. It plays muted, on a loop.</p>
+            <p className="text-sm text-smoke">MP4 or WebM, up to 30 MB. It plays muted, on a loop.</p>
           </>
         )}
         {media && (
           <>
+            <Switch label="Move with the mouse" checked={b.parallax} onChange={(parallax) => set({ parallax })} />
             <RangeField label="Overlay" min={0} max={1} step={0.05} value={b.dim} format={percent} onChange={(dim) => set({ dim })} />
             <ColorField label="Overlay color" value={theme.colors.background} onChange={(background) => colors({ background })} />
             <RangeField label="Blur" min={0} max={40} step={1} value={b.blur} format={px} onChange={(blur) => set({ blur })} />
@@ -186,15 +257,16 @@ export function BackgroundPanel(props: PanelProps) {
   );
 }
 
-function FontList({ label, value, onChange }: { label: string; value: FontKey; onChange: (f: FontKey) => void }) {
+function FontList({ label, value, own, onChange }: { label: string; value: AnyFont; own: Typography['customFonts']; onChange: (f: AnyFont) => void }) {
+  const fonts: [AnyFont, string][] = [...own.map((f): [AnyFont, string] => [`custom-${f.id}`, f.name]), ...FONT_KEYS.map((key): [AnyFont, string] => [key, FONTS[key].name])];
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="h-56 overflow-y-auto rounded-sm bg-ash p-1">
-        {FONT_KEYS.map((key) => (
-          <label key={key} className="flex h-11 cursor-pointer items-center rounded-sm px-3 text-lg hover:bg-line has-checked:bg-bone has-checked:text-void has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-sakura" style={{ fontFamily: FONTS[key].css }}>
+        {fonts.map(([key, name]) => (
+          <label key={key} className="flex h-11 cursor-pointer items-center rounded-sm px-3 text-lg hover:bg-line has-checked:bg-bone has-checked:text-void has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-sakura" style={{ fontFamily: fontCss(key) }}>
             <input type="radio" name={label} className="sr-only" checked={value === key} onChange={() => onChange(key)} />
-            {FONTS[key].name}
+            <span className="truncate">{name}</span>
           </label>
         ))}
       </div>
@@ -206,8 +278,27 @@ export function TypographyPanel(props: PanelProps) {
   const { type: set, theme: { typography: t } } = useParts(props);
   return (
     <>
+      <Group title="Your fonts">
+        {t.customFonts.map((f) => (
+          <div key={f.id} className="flex items-center gap-2 rounded-sm bg-ash p-1 pl-3">
+            <span className="min-w-0 flex-1 truncate text-lg" style={{ fontFamily: fontCss(`custom-${f.id}`) }}>{f.name}</span>
+            <IconButton icon="trash" danger label={`Remove ${f.name}`} onClick={() => set({
+              customFonts: t.customFonts.filter((x) => x.id !== f.id),
+              ...(t.headingFont === `custom-${f.id}` && { headingFont: 'geist' as const }), ...(t.bodyFont === `custom-${f.id}` && { bodyFont: 'geist' as const }),
+            })} />
+          </div>
+        ))}
+        <UploadMany kind="font" label="Upload a font" room={LIMITS.fonts - t.customFonts.length} profileId={props.profileId}
+          onDone={(files) => props.edit((d) => {
+            const old = d.theme.typography;
+            const added = files.map((f) => ({ id: f.id, name: f.name.replace(/[-_]+/g, ' ').slice(0, 60) || 'My font', url: f.url }));
+            // Whoever uploads a font wants to see it, so the headings wear it at once.
+            return { ...d, theme: { ...d.theme, typography: { ...old, customFonts: [...old.customFonts, ...added].slice(0, LIMITS.fonts), headingFont: `custom-${added[0]!.id}` } } };
+          })} />
+        <p className="text-sm text-smoke">WOFF2, WOFF, TTF or OTF, up to 3 MB. Only upload fonts whose license lets you use them on a website.</p>
+      </Group>
       <Group title="Headings">
-        <FontList label="Heading font" value={t.headingFont} onChange={(headingFont) => set({ headingFont })} />
+        <FontList label="Heading font" value={t.headingFont} own={t.customFonts} onChange={(headingFont) => set({ headingFont })} />
         <RangeField label="Name size" min={0.4} max={1.8} step={0.05} value={t.nameScale} format={percent} onChange={(nameScale) => set({ nameScale })} />
         <RangeField label="Heading size" min={0.5} max={1.6} step={0.05} value={t.headingScale} format={percent} onChange={(headingScale) => set({ headingScale })} />
         <RangeField label="Heading weight" min={300} max={900} step={50} value={t.headingWeight} format={String} onChange={(headingWeight) => set({ headingWeight })} />
@@ -215,7 +306,7 @@ export function TypographyPanel(props: PanelProps) {
         <Choice label="Capitals" columns={3} value={t.headingCase} options={{ none: 'As typed', uppercase: 'ALL CAPS', lowercase: 'lowercase' }} onChange={(headingCase) => set({ headingCase })} />
       </Group>
       <Group title="Body text">
-        <FontList label="Body font" value={t.bodyFont} onChange={(bodyFont) => set({ bodyFont })} />
+        <FontList label="Body font" value={t.bodyFont} own={t.customFonts} onChange={(bodyFont) => set({ bodyFont })} />
         <RangeField label="Text size" min={13} max={24} step={1} value={t.bodySize} format={px} onChange={(bodySize) => set({ bodySize })} />
         <RangeField label="Text weight" min={300} max={700} step={50} value={t.bodyWeight} format={String} onChange={(bodyWeight) => set({ bodyWeight })} />
         <RangeField label="Line height" min={1.1} max={2.1} step={0.05} value={t.lineHeight} format={(v) => v.toFixed(2)} onChange={(lineHeight) => set({ lineHeight })} />
@@ -264,19 +355,51 @@ export function EffectsPanel(props: PanelProps) {
   );
 }
 
+/** "Artist - Title.mp3" is how most music files are named. */
+function songFrom(name: string) {
+  const parts = name.replace(/_/g, ' ').replace(/^\d{1,3}[ .-]+/, '').split(' - ');
+  const title = parts.length > 1 ? parts.slice(1).join(' - ') : parts[0]!;
+  return { title: title.trim().slice(0, 80), artist: parts.length > 1 ? parts[0]!.trim().slice(0, 80) : '' };
+}
+
 export function MusicPanel(props: PanelProps) {
   const { effects: set, theme: { effects: e } } = useParts(props);
+  const [open, setOpen] = useState<string | null>(null);
+  const change = (id: string, patch: Partial<Track>) => set({ tracks: patchItem(e.tracks, id, patch) });
   return (
     <>
-      <Group>
-        <MediaField label="Audio file" kind="audio" value={e.audioUrl} onChange={(audioUrl) => set({ audioUrl })} profileId={props.profileId} />
-        {e.audioUrl ? (
+      <Group title="Songs">
+        <SortList items={e.tracks} onChange={(tracks) => set({ tracks })} render={(t, tools) => {
+          const name = t.title || 'Untitled';
+          return (
+            <>
+              <div className="flex items-center p-1">
+                {tools}
+                <button type="button" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)} className="min-w-0 flex-1 truncate rounded-sm px-2 py-1.5 text-left text-[15px] font-medium hover:text-sakura">{name}</button>
+                <IconButton icon="trash" danger label={`Remove ${name}`} onClick={() => set({ tracks: e.tracks.filter((x) => x.id !== t.id) })} />
+              </div>
+              {open === t.id && (
+                <div className="grid gap-4 p-3 pt-1 [&_input:not([type=range])]:bg-line">
+                  <audio src={t.url} controls preload="none" className="h-9 w-full" />
+                  <TextField label="Title" value={t.title} maxLength={80} onChange={(ev) => change(t.id, { title: ev.target.value })} />
+                  <TextField label="Artist" value={t.artist} maxLength={80} onChange={(ev) => change(t.id, { artist: ev.target.value })} />
+                  <MediaField label="Cover" shape="square" value={t.coverUrl} onChange={(coverUrl) => change(t.id, { coverUrl })} profileId={props.profileId} />
+                </div>
+              )}
+            </>
+          );
+        }} />
+        <UploadMany kind="audio" label={e.tracks.length ? 'Add more songs' : 'Upload songs'} room={LIMITS.tracks - e.tracks.length} profileId={props.profileId}
+          onDone={(files) => props.edit((d) => ({ ...d, theme: { ...d.theme, effects: { ...d.theme.effects, tracks: [...d.theme.effects.tracks, ...files.map((f) => ({ id: f.id, url: f.url, coverUrl: '', ...songFrom(f.name) }))].slice(0, LIMITS.tracks) } } }))} />
+        <p className="text-sm text-smoke">Up to {LIMITS.tracks} songs: MP3, M4A, OGG or WAV, 20 MB each. Pick several at once. Only upload music you are allowed to use.</p>
+        {e.tracks.length > 0 && (
           <>
-            <TextField label="Track name" value={e.audioTitle} maxLength={60} onChange={(ev) => set({ audioTitle: ev.target.value })} />
+            {e.tracks.length > 1 && <Switch label="Shuffle" checked={e.shuffle} onChange={(shuffle) => set({ shuffle })} />}
+            <Switch label="Move with the beat" checked={e.pulse} onChange={(pulse) => set({ pulse })} hint="The card and 3D worlds follow the bass. See it in Preview." />
             <RangeField label="Starting volume" min={0} max={1} step={0.05} value={e.volume} format={percent} onChange={(volume) => set({ volume })} />
             {!e.enter && <p className="text-sm text-smoke">Browsers block sound until someone clicks. Turn on the enter screen, or visitors press play themselves.</p>}
           </>
-        ) : <p className="text-sm text-smoke">MP3, M4A, OGG or WAV, up to 15 MB. Only upload music you are allowed to use.</p>}
+        )}
       </Group>
       <Group title="Enter screen">
         <Switch label="Visitors click to enter" checked={e.enter} onChange={(enter) => set({ enter })} hint="Your music starts with that click. See it in Preview." />
@@ -472,7 +595,7 @@ function SectionFields({ section: s, replace, profileId, onGo }: { section: Sect
               <TextField label="Description" hint={i === 0 ? 'Read aloud to people who cannot see the image.' : undefined} value={img.alt} maxLength={160} onChange={(e) => images(s.config.images.map((x, n) => (n === i ? { ...x, alt: e.target.value } : x)), `alt${i}`)} />
             </div>
           ))}
-          {s.config.images.length < LIMITS.gallery && <MediaField key={s.config.images.length} label="Add an image" value="" profileId={profileId} onChange={(url) => url && images([...s.config.images, { url, alt: '' }], 'add')} />}
+          <UploadMany kind="image" label="Add images" room={LIMITS.gallery - s.config.images.length} profileId={profileId} onDone={(files) => images([...s.config.images, ...files.map((f) => ({ url: f.url, alt: '' }))], 'add')} />
         </>
       );
     }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useSyncExternalStore } from 'react';
 import { claim } from '@/lib/actions/site';
+import { keepLook, readLook, subscribeLook } from '@/lib/site/look';
 import { starterSite } from '@/lib/site/starter';
 import { SitePreview } from './SitePreview';
 import { Button } from './ui/Button';
@@ -13,6 +14,7 @@ export function ClaimForm({ host, initial, current }: { host: string; initial: s
   const { name, status, set } = useUsername(initial, current);
   const [display, setDisplay] = useState<string | null>(null);
   const [state, action, busy] = useActionState(claim, null);
+  const look = useSyncExternalStore(subscribeLook, readLook, () => null);
   const shown = display ?? name;
   const bad = status === 'taken' || status === 'reserved' || (status === 'invalid' && name.length > 2);
   return (
@@ -26,10 +28,16 @@ export function ClaimForm({ host, initial, current }: { host: string; initial: s
         </label>
         <p id="name-note" role="status" className={`mt-2.5 text-sm ${bad ? 'text-alarm' : status === 'available' ? 'text-moss' : 'text-smoke'}`}>{NAME_NOTES[status]}</p>
         <div className="mt-7"><TextField label="Name on your card" name="displayName" value={shown} maxLength={60} onChange={(e) => setDisplay(e.target.value)} hint="Change it whenever you like." /></div>
+        {look && (
+          <p className="mt-6 text-[15px] text-smoke">
+            <input type="hidden" name="look" value={JSON.stringify(look)} />
+            Starting from the design you picked. <button type="button" onClick={() => keepLook(null)} className="font-medium text-bone underline decoration-line underline-offset-4 hover:decoration-sakura">Use the plain one</button>
+          </p>
+        )}
         {state && !state.ok && <div className="mt-6"><Note tone="error">{state.error}</Note></div>}
         <Button type="submit" look="primary" size="lg" className="mt-9" busy={busy} disabled={bad || name === ''}>{busy ? 'Claiming' : 'Claim and customize'}</Button>
       </form>
-      <SitePreview site={starterSite(shown || 'yourname')} frame={{ width: 760, height: 620 }} style={{ aspectRatio: '760 / 620' }} label="Your first card" />
+      <SitePreview site={starterSite(shown || 'yourname', look)} frame={{ width: 760, height: 620 }} style={{ aspectRatio: '760 / 620' }} motion="moving" label="Your first card" />
     </div>
   );
 }

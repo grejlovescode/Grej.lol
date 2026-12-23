@@ -97,6 +97,39 @@ export function MediaField({ label, value, onChange, profileId, kind = 'image', 
   );
 }
 
+export type Uploaded = { id: string; name: string; url: string };
+
+/** Several files at once. What worked is kept, and every file that did not is named. */
+export function UploadMany({ kind, label, room, profileId, onDone }: { kind: MediaKind; label: string; room: number; profileId: string; onDone: (files: Uploaded[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [left, setLeft] = useState(0);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const upload = async (list: FileList) => {
+    const files = [...list].slice(0, room);
+    const problems = list.length > room ? [`Only ${room} more fit, so the rest were left out.`] : [];
+    const done: Uploaded[] = [];
+    setErrors([]);
+    for (const [i, file] of files.entries()) {
+      setLeft(files.length - i);
+      const result = await uploadMedia(file, profileId, kind);
+      if (result.ok) done.push({ id: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ''), url: result.data });
+      else problems.push(files.length > 1 ? `${file.name}: ${result.error}` : result.error);
+    }
+    setLeft(0);
+    setErrors(problems);
+    if (done.length) onDone(done);
+  };
+  if (room <= 0) return <p className="text-sm text-smoke">This is full. Remove one to add another.</p>;
+  return (
+    <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!left && e.dataTransfer.files.length) void upload(e.dataTransfer.files); }}>
+      <Button size="sm" look="plain" className="w-full bg-line text-bone" busy={left > 0} onClick={() => input.current?.click()}>{left > 0 ? `Uploading, ${left} left` : label}</Button>
+      <input ref={input} type="file" multiple hidden aria-label={label} accept={ACCEPT[kind]} onChange={(e) => { const { files } = e.target; if (files?.length) void upload(files).finally(() => { if (input.current) input.current.value = ''; }); }} />
+      {errors.map((text) => <p key={text} role="alert" className="mt-1.5 text-sm text-alarm">{text}</p>)}
+    </div>
+  );
+}
+
 /** Reorder by dragging the handle, or with the arrow buttons. */
 export function SortList<T extends { id: string }>({ items, onChange, render }: { items: T[]; onChange: (items: T[]) => void; render: (item: T, tools: ReactNode) => ReactNode }) {
   const move = (from: number, to: number) => {

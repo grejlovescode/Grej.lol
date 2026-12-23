@@ -10,6 +10,7 @@ import { embedFor, isLinkUrl, normalizeLink } from '@/lib/site/urls';
 import { safeNext } from '@/lib/safe-next';
 import { usernameSchema } from '@/lib/username';
 import { SAMPLES } from '@/templates/samples';
+import { parseLook, surprise, toLook } from '@/lib/site/look';
 import { applyLook, defaultTheme, LAYOUTS, LOOK_KEYS, SCENES } from '@/templates/themes';
 
 const migrations = readdirSync('supabase/migrations').sort().map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
@@ -39,6 +40,36 @@ describe('looks and layouts', () => {
     expect(next.background.imageUrl).toBe('https://example.com/me.png');
     expect(next.layout.cardWidth).toBe(700);
     expect(next.colors.accent).toBe('#ffffff');
+  });
+});
+
+describe('designs that travel', () => {
+  it('leave everything personal behind', () => {
+    const mine = defaultTheme('orbit');
+    const id = crypto.randomUUID();
+    const secret = 'https://example.com/private';
+    mine.background = { ...mine.background, type: 'image', imageUrl: secret, slides: [secret], videoUrl: secret };
+    mine.effects = { ...mine.effects, cursor: 'custom', cursorUrl: secret, discordId: '123456789012345678', tracks: [{ id, url: secret, title: 'private', artist: '', coverUrl: secret }] };
+    mine.typography = { ...mine.typography, headingFont: `custom-${id}`, customFonts: [{ id, name: 'private', url: secret }] };
+    const look = toLook({ template: 'orbit', theme: mine });
+    expect(themeSchema.safeParse(look.theme).error).toBeUndefined();
+    expect(JSON.stringify(look)).not.toMatch(/private|123456789|custom-/);
+    expect(parseLook(JSON.stringify(look))).toEqual(look);
+    expect(parseLook(JSON.stringify({ template: 'orbit', theme: mine }))).toEqual(look);
+  });
+  it('survive junk', () => {
+    for (const bad of [null, '', '{', 'x'.repeat(30_000)]) expect(parseLook(bad)).toBeNull();
+    expect(themeSchema.safeParse(parseLook('{"template":"x","theme":{"colors":{"text":"red;}"}}}')?.theme).success).toBe(true);
+  });
+  it('are always valid and readable when picked by chance', () => {
+    const mine = defaultTheme('card');
+    mine.background.imageUrl = 'https://example.com/me.png';
+    for (let i = 0; i < 200; i++) {
+      const { theme } = surprise(i % 2 ? mine : defaultTheme('card'));
+      expect(themeSchema.safeParse(theme).error).toBeUndefined();
+      expect(contrast(theme.colors.text, theme.colors.background)).toBeGreaterThan(4.5);
+      if (i % 2) expect(theme.background).toMatchObject({ type: 'image', imageUrl: 'https://example.com/me.png' });
+    }
   });
 });
 

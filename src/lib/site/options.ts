@@ -1,7 +1,7 @@
 /** Choices shared by validation, the editor and the templates. No React in here. */
 
-/** The four card layouts. Called templates in the database. */
-export const TEMPLATE_SLUGS = ['card', 'banner', 'split', 'bare'] as const;
+/** The card layouts. Called templates in the database. */
+export const TEMPLATE_SLUGS = ['card', 'banner', 'split', 'bare', 'prism', 'orbit', 'tunnel'] as const;
 export type TemplateSlug = (typeof TEMPLATE_SLUGS)[number];
 
 export const FONTS = {
@@ -25,6 +25,9 @@ export const FONTS = {
   'jetbrains-mono': { name: 'JetBrains Mono', css: 'var(--font-jetbrains-mono), monospace' },
 } as const;
 export type FontKey = keyof typeof FONTS;
+/** One of ours, or `custom-<id>` for a font the owner uploaded. */
+export type AnyFont = FontKey | `custom-${string}`;
+export const fontCss = (key: AnyFont) => (key in FONTS ? FONTS[key as FontKey].css : `"${key}", system-ui, sans-serif`);
 export const FONT_KEYS = Object.keys(FONTS) as [FontKey, ...FontKey[]];
 
 export const PLATFORMS = {
@@ -75,4 +78,9 @@ export const SECTION_TYPES = {
   video: { name: 'Video', about: 'A YouTube or Vimeo player' },
 } as const satisfies Record<string, { name: string; about: string; single?: boolean }>;
 
-export const LIMITS = { links: 24, projects: 40, sections: 24, gallery: 12, listRows: 24 } as const;
+/** Moving 3D backgrounds. The shaders are in src/templates/space/worlds.ts. */
+export const WORLDS = { mercury: 'Mercury', hall: 'Hall', tide: 'Tide', vortex: 'Vortex', shards: 'Shards', silk: 'Silk' } as const;
+export type World = keyof typeof WORLDS;
+export const WORLD_KEYS = Object.keys(WORLDS) as [World, ...World[]];
+
+export const LIMITS = { tracks: 20, fonts: 6, slides: 10, links: 24, projects: 40, sections: 24, gallery: 12, listRows: 24 } as const;

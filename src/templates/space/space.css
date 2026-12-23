@@ -1,0 +1,101 @@
+/* Depth. --sx and --sy say where the visitor looks from (Scene.tsx). --mo is how far
+   things turn, --dp how far they float apart, --th how thick the glass is. */
+.site { --sx: 0; --sy: 0; --beat: 0; }
+/* thumbnails stand at an angle, so the depth can be seen without moving */
+.site[data-mode='still'] { --sx: 0.5; --sy: -0.25; }
+
+.c-card { perspective: 1300px; }
+.c-slab, .c-tilt, .c-ring, .c-face, .c-ring .c-card, .c-main .c-inside, .c-main .c-who, .c-orbit, .c-moons, .c-moons li { transform-style: preserve-3d; }
+.c-slab { position: relative; transform: rotateX(calc(var(--sy) * var(--mo) * -10deg)) rotateY(calc(var(--sx) * var(--mo) * 15deg)) scale(calc(1 + var(--beat) * 0.022)); }
+.c-glass, .c-edge, .c-foil { position: absolute; inset: 0; border-radius: var(--cr); pointer-events: none; }
+.c-glass {
+  background: color-mix(in srgb, var(--bg) var(--co), transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 22%, transparent);
+  -webkit-backdrop-filter: blur(var(--cb)); backdrop-filter: blur(var(--cb));
+}
+.c-edge { border: 1.5px solid color-mix(in srgb, color-mix(in srgb, var(--accent) 38%, var(--border)) calc(78% - var(--k) * 50%), transparent); transform: translateZ(calc(var(--k) * var(--th) * -1)); }
+.c-foil { overflow: hidden; }
+.c-foil::before { content: ''; position: absolute; inset: 0; background-size: 260% 260%; background-position: calc(50% + var(--sx) * 48%) calc(50% + var(--sy) * 48%); }
+.c-foil[data-finish='gloss']::before { background-image: linear-gradient(115deg, transparent 38%, color-mix(in srgb, var(--text) 17%, transparent) 47%, color-mix(in srgb, var(--text) 5%, transparent) 51%, transparent 58%); }
+/* iridescence in the page's own colors: the accent, turned a little each way */
+.c-foil[data-finish='holo']::before {
+  opacity: 0.34; mix-blend-mode: screen;
+  background-image: linear-gradient(115deg,
+    transparent 12%, oklch(from var(--accent) 0.8 max(c, 0.11) calc(h - 70)) 26%, oklch(from var(--accent) 0.86 max(c, 0.11) h) 38%, transparent 46%,
+    oklch(from var(--accent) 0.8 max(c, 0.11) calc(h + 80)) 56%, oklch(from var(--accent) 0.8 max(c, 0.11) calc(h + 150)) 68%, transparent 84%);
+}
+
+/* everything on the main card has its own height */
+.c-main .c-inside { position: relative; }
+.c-main :is(.c-avatar, .c-orbit) { transform: translateZ(calc(var(--dp) * 74px)); }
+.c-main .c-name { transform: translateZ(calc(var(--dp) * 56px)); }
+.c-main :is(.c-bio, .s-hint) { transform: translateZ(calc(var(--dp) * 30px)); }
+.c-main :is(.c-facts, .c-foot) { transform: translateZ(calc(var(--dp) * 18px)); }
+.c-main :is(.c-icons, .c-buttons, .c-discord) { transform: translateZ(calc(var(--dp) * 44px)); }
+.c-card:not(.c-main) .c-inside { position: relative; transform: translateZ(calc(var(--dp) * 24px)); }
+.c-main .c-avatar { box-shadow: calc(var(--sx) * -18px) calc(14px - var(--sy) * 12px) 30px color-mix(in srgb, var(--bg) 65%, transparent), 0 0 0 calc(var(--beat) * 9px) color-mix(in srgb, var(--accent) 45%, transparent); }
+@media (hover: hover) { .c-icons a:hover, .c-buttons a:hover { transform: perspective(500px) translateZ(24px); } }
+
+/* prism and tunnel: one space for all cards */
+.c-table { width: 100%; display: grid; justify-items: center; }
+.c-scene { --w: min(var(--cw), 80cqi); width: var(--w); perspective: 1500px; touch-action: pan-y; }
+.c-scene[data-many] { cursor: grab; }
+.c-tilt { --yaw: 0deg; --nod: 0deg; transform: rotateX(calc(var(--nod) + var(--sy) * var(--mo) * -9deg)) rotateY(calc(var(--yaw) + var(--sx) * var(--mo) * 13deg)) scale(calc(1 + var(--beat) * 0.022)); }
+/* seen from a corner, so it never looks like a flat card */
+.t-prism .c-tilt { --yaw: calc(var(--mo) * -17deg); --nod: calc(var(--mo) * -7deg); }
+.t-tunnel .c-tilt { --yaw: calc(var(--mo) * 13deg); --nod: calc(var(--mo) * -5deg); }
+.c-ring { display: grid; --pull: 0; }
+.c-ring, .c-face { transition: transform 1s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.5s; }
+.c-ring[data-held], .c-ring[data-held] .c-face { transition: none; }
+.c-face { grid-area: 1 / 1; display: grid; width: var(--w); }
+.c-ring .c-card { display: grid; perspective: none; max-width: none; }
+.c-ring .c-slab { transform: none; display: grid; align-items: center; }
+.c-ring .c-inside { width: 100%; transition: opacity 0.45s; }
+.c-ring .c-card:not(.c-main) .c-inside { max-height: calc(var(--screen) - 190px); overflow-y: auto; overscroll-behavior: contain; }
+
+.c-ring-prism { transform: translateZ(calc(var(--w) * var(--apothem) * -1)) rotateY(calc((var(--at) * -1 + var(--pull)) * 360deg / var(--n))); }
+.c-ring-prism .c-face { transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(calc(var(--w) * var(--apothem) + 3px)); }
+.c-ring-prism .c-face:not([data-near='0']) .c-inside { opacity: 0.12; }
+.c-ring-prism .c-face:not([data-near='0']) .c-glass { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.c-ring-tunnel .c-face { transform: translate3d(calc(var(--o) * 9%), calc(var(--o) * -21%), calc(var(--o) * -300px + var(--pull) * 120px)); opacity: calc(1 - var(--o) * 0.22); }
+.c-ring-tunnel .c-face:not([data-near='0']) .c-inside { opacity: 0.35; }
+.c-ring-tunnel { margin-top: 90px; }
+
+.c-blank .c-inside { display: grid; place-items: center; }
+.c-blank span { font: var(--hw) calc(var(--w) * 0.5) / 1 var(--head); color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+.c-steps { display: flex; align-items: center; justify-content: center; margin-top: 26px; position: relative; z-index: 2; }
+.c-steps button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.c-steps svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.c-steps .c-dot { width: 26px; }
+.c-steps .c-dot::before { content: ''; width: 8px; height: 8px; border-radius: 9px; background: var(--text); opacity: 0.4; transition: width 0.3s, opacity 0.3s; }
+.c-steps .c-dot[aria-current]::before { width: 22px; opacity: 1; background: var(--accent); }
+
+/* orbit: tilted ring, tiles always face the visitor */
+.c-orbit { --r: min(calc(var(--as) * 0.72 + 88px), 37cqi); --lean: 15deg; position: relative; display: grid; place-items: center; min-height: calc(var(--as) + 74px); margin-bottom: 6px; }
+.t-orbit .c-orbit { transform: translateZ(calc(var(--r) * 0.6 + var(--dp) * 40px)); }
+.t-orbit .c-orbit .c-avatar { transform: none; margin: 0; }
+.c-orbit::before { content: ''; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); transform: rotateX(calc(90deg - var(--lean))); }
+.c-moons { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotateX(calc(var(--lean) * -1)); animation: c-turn 34s linear infinite; --link: var(--text); }
+.c-moons li { position: absolute; left: 0; top: 0; transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--r)); }
+.c-moons li > * { position: absolute; translate: -50% -50%; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 50px; height: 50px; border-radius: calc(var(--cr) * 0.7); color: var(--link); background: color-mix(in srgb, var(--bg) 78%, var(--accent)); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); transform: rotateY(calc(var(--i) * -360deg / var(--n))) rotateX(var(--lean)); animation: c-face 34s linear infinite; }
+.c-moons[data-words] li > * { padding: 0 14px; font-size: 0.87em; font-weight: 500; white-space: nowrap; }
+.c-moons svg { width: 23px; height: 23px; flex: none; }
+@keyframes c-turn { from { transform: rotateX(calc(var(--lean) * -1)) rotateY(0); } to { transform: rotateX(calc(var(--lean) * -1)) rotateY(360deg); } }
+@keyframes c-face { from { transform: rotateY(calc(var(--i) * -360deg / var(--n))) rotateX(var(--lean)); } to { transform: rotateY(calc(var(--i) * -360deg / var(--n) - 360deg)) rotateX(var(--lean)); } }
+.c-orbit:is(:hover, :focus-within) :is(.c-moons, .c-moons li > *) { animation-play-state: paused; }
+
+@container (max-width: 560px) { .c-scene { --w: min(var(--cw), 84cqi); } .c-orbit { --r: min(calc(var(--as) * 0.6 + 74px), 36cqi); } }
+@media (prefers-reduced-motion: reduce) {
+  .c-moons, .c-moons li > * { animation: none; }
+  .c-ring, .c-face { transition: none; }
+}
+/* without scripts nothing can turn, so the cards simply stack */
+@media (scripting: none) {
+  .c-ring { transform: none !important; gap: 14px; }
+  .c-face { grid-area: auto; transform: none !important; opacity: 1 !important; }
+  .c-face[aria-hidden], .c-steps { display: none; }
+  .c-ring .c-inside { opacity: 1 !important; max-height: none !important; }
+}

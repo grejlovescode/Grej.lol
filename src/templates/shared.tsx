@@ -7,8 +7,8 @@ export type CardProps = {
   site: SiteDoc;
   /** True inside the editor: empty places show a hint instead of disappearing. */
   editing: boolean;
-  /** Turns project links into plain blocks, for thumbnails and the editor canvas. */
-  inert: boolean;
+  /** The section to turn to, in layouts that show one card at a time. */
+  focus?: string | null;
   meta: SiteMeta;
 };
 

@@ -14,12 +14,12 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 export const revalidate = 120;
 
 const PARTS = [
-  ['Background', 'Your own image or video, a gradient, or one of fourteen scenes. Blur it, darken it, let it snow.'],
-  ['Music', 'Upload a track and an enter screen, so it plays from the first click.'],
-  ['Name and bio', 'Eighteen fonts, glow, shimmer and a typewriter that goes through your bio line by line.'],
+  ['3D layouts', 'A prism with a side for every section, links in orbit, a tunnel of cards. The page turns with the mouse, and sways on its own when there is none.'],
+  ['Background', 'Your own images as a slideshow, your own video, fourteen scenes, or a moving 3D world in your colors.'],
+  ['Music', 'Up to twenty songs with covers. The card and the world behind it move with the bass.'],
+  ['Fonts', 'Upload your own, or pick one of eighteen. Glow, shimmer and a typewriter come on top.'],
   ['Links', 'Nineteen platforms, as icons or buttons, in your color or theirs. You see how often each one is clicked.'],
-  ['Discord status', 'Whether you are online, and what you are playing or listening to right now.'],
-  ['More cards', 'Projects, galleries, videos, lists and quotes under the main card, if one card is not enough.'],
+  ['Discord', 'Your live activity: the game with its art and the time you have been at it, or the song with its progress.'],
 ];
 
 /** Featured sites first, then the newest. The front page must survive a database outage. */
@@ -47,7 +47,7 @@ export default async function Page() {
         <section className="bg-coal py-20">
           <div className="wrap">
             <h2 className={title}>Go on, change something</h2>
-            <p className="mt-4 mb-10 max-w-[56ch] text-lg text-smoke">This is a real page and these are real controls. The person on it is invented.</p>
+            <p className="mt-4 mb-10 max-w-[56ch] text-lg text-smoke">Turn it, restyle it, press the button that changes everything. What you make here becomes your first page when you sign up. The person on it is invented.</p>
             <TryIt />
           </div>
         </section>

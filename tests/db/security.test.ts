@@ -197,6 +197,7 @@ describe('storage', () => {
     expect((await put(ana.db, `${ana.profile}/a.png`, 'image/png')).error).toBeNull();
     expect((await put(bo.db, `${ana.profile}/b.png`, 'image/png')).error).not.toBeNull();
     expect((await put(anon, `${ana.profile}/c.png`, 'image/png')).error).not.toBeNull();
+    expect((await put(ana.db, `${ana.profile}/f.woff2`, 'font/woff2')).error).toBeNull();
     expect((await put(ana.db, `${ana.profile}/d.svg`, 'image/svg+xml')).error).not.toBeNull();
     expect((await put(ana.db, `${ana.profile}/e.html`, 'text/html')).error).not.toBeNull();
     expect((await bo.db.storage.from('media').remove([`${ana.profile}/a.png`])).data).toEqual([]);

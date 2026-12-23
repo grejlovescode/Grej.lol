@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BADGE_KEYS } from './badges';
-import { FONT_KEYS, LIMITS, PLATFORM_KEYS, TEMPLATE_SLUGS } from './options';
+import { FONT_KEYS, LIMITS, PLATFORM_KEYS, TEMPLATE_SLUGS, WORLD_KEYS, type AnyFont } from './options';
 import { isHttpUrl, isLinkUrl } from './urls';
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -11,9 +11,13 @@ const num = (min: number, max: number) => z.number().min(min).max(max);
 
 export const colorsSchema = z.object({ background: hex, text: hex, muted: hex, accent: hex, border: hex });
 
+const font = z.custom<AnyFont>((v) => typeof v === 'string' && ((FONT_KEYS as readonly string[]).includes(v) || /^custom-[0-9a-f-]{36}$/.test(v)));
+export const customFontSchema = z.object({ id: z.uuid(), name: z.string().max(60), url: httpUrl });
+
 export const typographySchema = z.object({
-  headingFont: z.enum(FONT_KEYS),
-  bodyFont: z.enum(FONT_KEYS),
+  headingFont: font,
+  bodyFont: font,
+  customFonts: z.array(customFontSchema).max(LIMITS.fonts),
   /** Multiplies every heading size. */
   headingScale: num(0.5, 1.6),
   /** Extra size for the name alone, on top of headingScale. */
@@ -29,12 +33,19 @@ export const typographySchema = z.object({
 });
 
 export const backgroundSchema = z.object({
-  type: z.enum(['solid', 'gradient', 'image', 'video']),
+  type: z.enum(['solid', 'gradient', 'image', 'video', 'world']),
   gradientFrom: hex,
   gradientTo: hex,
   gradientAngle: num(0, 360),
   imageUrl,
   videoUrl: httpUrl,
+  /** More pictures, shown in turn after the first one. */
+  slides: z.array(imageUrl).max(LIMITS.slides),
+  slideSeconds: num(3, 60),
+  world: z.enum(WORLD_KEYS),
+  worldSpeed: num(0, 3),
+  /** Pictures and videos shift a little against the viewpoint. */
+  parallax: z.boolean(),
   /** How much of the background colour is laid over an image or video, so text stays readable. */
   dim: num(0, 1),
   /** Pixels, images and video only. */
@@ -46,6 +57,8 @@ export const backgroundSchema = z.object({
   patternOpacity: num(0.05, 1),
 });
 
+export const trackSchema = z.object({ id: z.uuid(), url: httpUrl, title: z.string().max(80), artist: z.string().max(80), coverUrl: httpUrl });
+
 export const effectsSchema = z.object({
   entrance: z.enum(['none', 'fade', 'rise', 'wipe']),
   hover: z.enum(['none', 'underline', 'shift', 'invert']),
@@ -56,12 +69,16 @@ export const effectsSchema = z.object({
   /** 'typewriter' types each line of the bio in turn. */
   bio: z.enum(['none', 'typewriter']),
   /** Shows live Discord status, through lanyard.rest. */
+  /** The full activity with art and time, or one line. */
+  discordCard: z.enum(['full', 'status']),
   discordId: z.string().regex(/^(\d{17,20})?$/, 'A Discord user ID has 17 to 20 digits'),
   /** A screen to click through first. Browsers only allow sound after a click. */
   enter: z.boolean(),
   enterText: z.string().max(40),
-  audioUrl: httpUrl,
-  audioTitle: z.string().max(60),
+  tracks: z.array(trackSchema).max(LIMITS.tracks),
+  shuffle: z.boolean(),
+  /** The card and 3D backgrounds move with the bass. */
+  pulse: z.boolean(),
   volume: num(0, 1),
 });
 
@@ -86,7 +103,15 @@ export const layoutSchema = z.object({
   cardBlur: num(0, 40),
   cardRadius: num(0, 40),
   cardWidth: num(320, 900),
-  cardTilt: z.boolean(),
+  /** How far things turn with the viewpoint. */
+  motion: num(0, 2),
+  /** How far the parts of the card float apart. */
+  depth: num(0, 1.5),
+  /** Pixels of glass behind the card. */
+  thickness: num(0, 60),
+  finish: z.enum(['none', 'gloss', 'holo']),
+  /** Lets visitors start their own page from this design. */
+  remix: z.boolean(),
 });
 
 export const themeSchema = z.object({

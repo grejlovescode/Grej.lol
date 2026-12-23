@@ -1,9 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
+import { TEMPLATE_SLUGS } from '../../src/lib/site/options';
 import { expect, login, member, PNG, test } from './helpers';
 
-/** A quarter of a second of silence. */
+/** Five seconds of a low, pulsing tone. */
 const WAV = (() => {
-  const data = Buffer.alloc(2000, 128);
+  const data = Buffer.from(Array.from({ length: 40_000 }, (_, i) => 128 + Math.round(110 * Math.sin((i / 8000) * 2 * Math.PI * 90) * (i % 4000 < 1500 ? 1 : 0.05))));
   const head = Buffer.alloc(44);
   head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16);
   head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(8000, 24); head.writeUInt32LE(8000, 28);
@@ -19,11 +20,11 @@ const setRange = (range: Locator, value: string) => range.evaluate((el, v) => {
 }, value);
 
 // These only show with a mouse, with motion or on the live page. They are checked further down.
-const NOT_IN_STILLS = /^(Entrance|Links on hover|Style|Visitors click to enter|Tilt towards|Name: Typewriter|Name: Shimmer|Capitals: As typed|Bio effect|Keep in view: (Top|Bottom)|Type: Video)/;
+const NOT_IN_STILLS = /^(Entrance|Links on hover|Style|Visitors click to enter|Let others reuse|Name: Typewriter|Name: Shimmer|Capitals: As typed|Bio effect|Keep in view: (Top|Bottom)|Type: Video)/;
 
-for (const template of ['card', 'banner', 'split', 'bare'] as const) {
+for (const template of TEMPLATE_SLUGS) {
   test(`every design control changes what ${template} looks like`, async ({ page }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(400_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const who = await member('dials', template);
     await login(page, who);
@@ -63,7 +64,7 @@ for (const template of ['card', 'banner', 'split', 'bare'] as const) {
       const before = await shot();
       await act();
       await page.waitForTimeout(60);
-      if (NOT_IN_STILLS.test(name)) return;
+      if (NOT_IN_STILLS.test(name) || (name === 'Movement' && template !== 'prism' && template !== 'tunnel')) return;
       for (let i = 0; i < 6; i++) { if ((await shot()) !== before) return; await page.waitForTimeout(80); }
       dead.push(name);
     };
@@ -95,6 +96,7 @@ for (const template of ['card', 'banner', 'split', 'bare'] as const) {
       }
     };
 
+    await panel(page, 'Profile'); // turns the 3D layouts back to their main card
     await panel(page, 'Design');
     await sweep();
     await panel(page, 'Links');
@@ -151,7 +153,7 @@ test('looks and layouts keep the content, and undo brings the old design back', 
   const settings = page.locator('[data-settings]');
   await page.getByLabel('Bio', { exact: true }).fill('This sentence survives.');
   await panel(page, 'Design');
-  for (const [name, slug] of [['Banner', 'banner'], ['Wide', 'split'], ['No card', 'bare']] as const) {
+  for (const [name, slug] of [['Banner', 'banner'], ['Wide', 'split'], ['Prism', 'prism'], ['Orbit', 'orbit'], ['Tunnel', 'tunnel'], ['No card', 'bare']] as const) {
     await settings.getByText(name, { exact: true }).click();
     await expect(site).toHaveClass(new RegExp(`t-${slug}`));
     await expect(site).toContainText('This sentence survives.');
@@ -166,13 +168,17 @@ test('looks and layouts keep the content, and undo brings the old design back', 
 
 test('badges, Discord status and the typed bio show on the live page', async ({ page, browser }) => {
   // The real service is not contacted: this is the shape of its answer.
-  const discord = { success: true, data: { discord_status: 'dnd', discord_user: { username: 'noor', global_name: 'Noor' }, activities: [{ type: 0, name: 'Tetris' }], spotify: null } };
+  const discord = { success: true, data: { discord_status: 'dnd', discord_user: { id: '123456789012345678', username: 'noor', global_name: 'Noor', avatar: 'abc123' }, activities: [
+    { type: 4, name: 'Custom Status', state: 'one more round' },
+    { type: 0, name: 'Tetris', details: 'Marathon', state: 'Level 9', application_id: '42', timestamps: { start: Date.now() - 65_000 }, assets: { large_image: '77', large_text: 'Blocks', small_image: 'javascript:alert(1)' } },
+  ], spotify: { song: 'Low tide', artist: 'Ana Reis; Noor', album: 'Harbour', album_art_url: 'https://i.scdn.co/image/abc', timestamps: { start: Date.now() - 30_000, end: Date.now() + 90_000 } } } };
   const cors = { 'access-control-allow-origin': '*' };
   const who = await member('extras');
   await login(page, who);
   await page.route('https://api.lanyard.rest/**', (r) => r.fulfill({ json: { success: false, error: { code: 'user_not_monitored' } }, headers: cors }));
   await page.goto('/editor');
   await page.getByLabel('Bio', { exact: true }).fill('first line\nsecond line');
+  await panel(page, 'Discord');
   await page.getByLabel('Discord user ID').fill('123456789012345678');
   await expect(page.locator('[data-canvas]')).toContainText('Discord status is not available');
   await panel(page, 'Badges');
@@ -188,12 +194,53 @@ test('badges, Discord status and the typed bio show on the live page', async ({ 
 
   const visitor = await (await browser.newContext({ baseURL: 'http://127.0.0.1:3000' })).newPage();
   await visitor.route('https://api.lanyard.rest/v1/users/123456789012345678', (r) => r.fulfill({ json: discord, headers: cors }));
+  await visitor.route(/discordapp|scdn/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   const html = await (await visitor.goto(`/${who.username}`))!.text();
   expect(html).toContain('second line'); // readable without scripts
-  await expect(visitor.locator('.c-discord')).toHaveText('NoorPlaying Tetris');
+  await expect(visitor.locator('.c-dc-who')).toHaveText('Noorone more round');
+  const [game, song] = [visitor.locator('[data-rpc]').first(), visitor.locator('[data-rpc]').last()];
+  await expect(game).toContainText(/PlayingTetrisMarathonLevel 91:\d\d elapsed/);
+  await expect(game.locator('img')).toHaveCount(1); // the odd address was dropped
+  await expect(game.locator('img')).toHaveAttribute('src', 'https://cdn.discordapp.com/app-assets/42/77.png');
+  await expect(song).toContainText(/Listening toLow tideby Ana Reis, Noor0:\d\d2:00/);
   await expect(visitor.getByRole('list', { name: 'Badges' })).toContainText('Early');
   await expect(visitor.locator('[data-typed]')).toHaveText('first line');
   await expect(visitor.locator('[data-typed]')).toHaveText('second line', { timeout: 8000 });
+});
+
+test('connecting Discord fills in the ID and the avatar', async ({ page }) => {
+  // Discord itself is not contacted. These are the answers Supabase gives once it is set up.
+  const id = '223456789012345678';
+  const avatar = `https://cdn.discordapp.com/avatars/${id}/face.png`;
+  await login(page, await member('link'));
+  await page.goto('/editor?discord=failed');
+  await expect(page.getByText('Discord was not connected.')).toBeVisible();
+  await expect(page.getByLabel('Discord user ID')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect Discord' })).toHaveCount(0); // not set up on this server
+
+  await page.route('https://cdn.discordapp.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
+  await page.route('https://api.lanyard.rest/**', (r) => r.fulfill({ json: { success: false }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.route('**/auth/v1/settings', (r) => r.fulfill({ json: { external: { discord: true } }, headers: { 'access-control-allow-origin': '*' } }));
+  let asked = '';
+  let connected = false;
+  await page.route('**/user/identities/authorize*', (r) => { asked = r.request().url(); connected = true; return r.fulfill({ json: { url: 'http://127.0.0.1:3000/editor?discord=linked' }, headers: { 'access-control-allow-origin': '*' } }); });
+  await page.route('**/auth/v1/user', async (r) => {
+    if (r.request().method() !== 'GET') return r.continue();
+    const answer = await r.fetch();
+    const user = await answer.json() as { identities: unknown[] };
+    if (connected) user.identities.push({ provider: 'discord', identity_id: id, identity_data: { provider_id: id, full_name: 'noor', avatar_url: avatar } });
+    return r.fulfill({ response: answer, json: user });
+  });
+  await page.goto('/editor?discord=failed');
+  await page.getByRole('button', { name: 'Connect Discord' }).click();
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  expect(new URL(asked).searchParams.get('provider')).toBe('discord');
+  expect(new URL(asked).searchParams.get('redirect_to')).toContain('/auth/confirm?next=');
+  await page.getByRole('button', { name: 'Show my activity' }).click();
+  await expect(page.getByLabel('Discord user ID')).toHaveValue(id);
+  await page.getByRole('button', { name: 'Use my Discord avatar' }).click();
+  await expect(page.locator('[data-canvas] img.c-avatar')).toHaveAttribute('src', avatar);
+  await saved(page);
 });
 
 test('sections, links and projects can be added, reordered, hidden and removed', async ({ page }) => {
@@ -270,8 +317,13 @@ test('enter screen, music, view count and custom cursor work on the live page', 
   await login(page, who);
   await page.goto('/editor');
   await panel(page, 'Music');
-  await page.getByLabel('Audio file').setInputFiles({ name: 'track.wav', mimeType: 'audio/wav', buffer: WAV });
-  await page.getByLabel('Track name').fill('Quiet');
+  const song = (name: string) => ({ name, mimeType: 'audio/wav', buffer: WAV });
+  await page.getByLabel('Upload songs').setInputFiles([song('01 Ana Reis - Low tide.wav'), song('second_song.wav')]);
+  const settings = page.locator('[data-settings]');
+  await expect(settings.getByRole('button', { name: 'Low tide', exact: true })).toBeVisible();
+  await settings.getByRole('button', { name: 'second song', exact: true }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Quiet');
+  await page.getByLabel('Artist').fill('Noor');
   await page.getByRole('switch', { name: /click to enter/ }).check();
   await page.getByLabel('Text on the screen').fill('come in');
   await panel(page, 'Effects');
@@ -279,7 +331,7 @@ test('enter screen, music, view count and custom cursor work on the live page', 
   await page.getByLabel('Cursor image').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('[data-settings] img')).toHaveCount(1);
   await panel(page, 'Music');
-  await page.getByLabel('Audio file').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByLabel('Add more songs').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('[data-settings]').getByRole('alert')).toHaveText('Use an MP3, M4A, OGG or WAV file.');
   await saved(page);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -293,12 +345,24 @@ test('enter screen, music, view count and custom cursor work on the live page', 
   await enter.click();
   await expect(enter).toHaveCount(0);
   await expect(visitor.getByRole('button', { name: 'Pause music' })).toBeVisible();
+  // The page can hear the bass, one song follows the other, and the list jumps to any of them.
+  const beat = () => visitor.locator('.site').evaluate((s) => Number((s as HTMLElement).style.getPropertyValue('--beat')));
+  await expect.poll(beat, { intervals: [50] }).toBeGreaterThan(0.2);
+  await expect(visitor.locator('[data-song]')).toHaveText('Low tide');
+  await expect(visitor.locator('[data-song]')).toHaveText('Quiet', { timeout: 12_000 });
+  await expect(visitor.getByRole('button', { name: 'Pause music' })).toBeVisible();
+  await visitor.getByRole('button', { name: 'Playlist' }).click();
+  await visitor.getByRole('button', { name: /Low tide/ }).click();
+  await expect(visitor.locator('[data-song]')).toHaveText('Low tide');
+  await visitor.getByRole('button', { name: 'Next song' }).click();
+  await expect(visitor.locator('[data-song]')).toHaveText('Quiet');
+  await visitor.getByRole('button', { name: 'Previous song' }).click();
   await expect.poll(() => visitor.locator('.site').evaluate((s) => getComputedStyle(s).cursor)).toContain('url(');
   await visitor.getByRole('button', { name: 'Pause music' }).click();
   await expect(visitor.getByRole('button', { name: 'Play music' })).toBeVisible();
   // Publishing again drops the cached page, so the new count shows at once.
   await expect(async () => {
-    await page.getByLabel('Track name').fill(`Quiet ${Date.now() % 1000}`);
+    await page.getByRole('switch', { name: 'Shuffle' }).click();
     await page.getByRole('button', { name: 'Publish changes' }).click();
     await expect(page.getByText('Your site is live at')).toBeVisible();
     await visitor.reload();

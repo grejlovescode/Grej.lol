@@ -4,17 +4,19 @@
 
 One link with everything about you on it. Claim a username, make the card yours in a live editor, and publish it at `grej.lol/you`. Free and open source.
 
-![The front page: a headline next to a sample card](docs/images/landing.webp)
+![The front page: a headline next to a sample page shaped like a glass prism](docs/images/landing.webp)
 
 ## What it does
 
-- **One card, four layouts.** Centered, with a cover image, wide, or no card at all. Eight looks change colors, font, background and effects in one tap.
-- **Backgrounds.** Your own image or video, a gradient, or fourteen built-in scenes, with blur, overlay, patterns, snow, rain, stars and petals.
-- **Text.** 18 fonts, sizes, weights and spacing, plus glow, shimmer and typewriter effects for the name and bio.
+- **Seven layouts, all in 3D.** A card of thick glass, with a cover, wide, or none at all. A **prism** that gives every section a side of its own, an **orbit** of links around the avatar, and a **tunnel** of cards. Set the depth, the thickness and the finish.
+- **Looks.** Eight of them change colors, font, background and effects in one tap. *Surprise me* mixes a new design every time.
+- **Backgrounds.** Your own images as a slideshow, your own video, fourteen built-in scenes, or six moving 3D worlds in your colors, with blur, overlay, patterns, snow, rain, stars and petals.
+- **Text.** Upload your own fonts or use one of 18, with sizes, weights and spacing, plus glow, shimmer and typewriter effects for the name and bio.
 - **Links.** 19 platforms, as icons or buttons, in your text color, your accent or the brand's color.
-- **Music**, with a click-to-enter screen so it can start with the first click, and custom cursors.
-- **Live Discord status**, through [Lanyard](https://github.com/Phineas/lanyard).
+- **Music.** Up to 20 songs with covers, shuffle and a playlist. The card and the 3D world move with the bass. A click-to-enter screen lets it start with the first click.
+- **Discord.** Connect your account and show your live activity: the game with its art and time, or the song with its progress. Activity comes through [Lanyard](https://github.com/Phineas/lanyard).
 - **Badges** that come from the database or a moderator. Nobody can buy one or give one to themselves.
+- **Start from a design you like.** What you make on the front page, or pick up from someone's page, becomes your first page. Only the design travels, never the owner's content, and owners can turn it off.
 - **More cards** for text, projects, lists, quotes, galleries, music and video.
 - **An editor** with live preview for desktop, tablet and phone, undo, autosave, and a draft that stays private until you publish.
 - **Explore**, with search, categories, an opt-out, reports and moderation.
@@ -22,7 +24,7 @@ One link with everything about you on it. Claim a username, make the card yours 
 
 | Editor | On a phone |
 | --- | --- |
-| ![The editor](docs/images/editor.webp) | ![A card on a phone](docs/images/phone.webp) |
+| ![The editor](docs/images/editor.webp) | ![A page with live Discord activity on a phone](docs/images/phone.webp) |
 
 The people on the sample cards are invented, and the app labels them as samples.
 

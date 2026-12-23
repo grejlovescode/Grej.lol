@@ -18,8 +18,11 @@ export async function GET(request: NextRequest) {
   const code = params.get('code');
   const supabase = await userClient();
 
+  // Connecting Discord also ends here. Someone who said no is still logged in.
+  const discord = next === '/editor?discord=linked';
+
   let done = false;
   if (token && type) done = !(await supabase.auth.verifyOtp({ type, token_hash: token })).error;
   else if (code) done = !(await supabase.auth.exchangeCodeForSession(code)).error;
-  redirect(done ? next : '/login?link=expired');
+  redirect(done ? next : discord ? '/editor?discord=failed' : '/login?link=expired');
 }
