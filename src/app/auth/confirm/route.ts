@@ -42,5 +42,5 @@ export async function GET(request: NextRequest) {
     if (data.session?.provider_token) await supabase.auth.setSession(data.session);
     if (done && discord && ownBot && !(await joinBot(data.session?.provider_token))) redirect('/editor?discord=alone');
   }
-  redirect(done ? next : discord ? '/editor?discord=failed' : '/login?link=expired');
+  redirect(done ? next : discord ? '/editor?discord=failed' : params.get('via') === 'discord' ? '/login?discord=failed' : '/login?link=expired');
 }

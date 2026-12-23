@@ -21,7 +21,7 @@ const MESSAGES: Record<string, string> = {
   current_password_invalid: 'That is not your current password.',
   current_password_required: 'Enter your current password too.',
   same_password: 'That is already your password.',
-  over_email_send_rate_limit: 'Too many emails were sent. Wait a minute and try again.',
+  over_email_send_rate_limit: 'We cannot send more emails right now. Try again in an hour, or continue with Discord if you see that button.',
   over_request_rate_limit: 'Too many attempts. Wait a minute and try again.',
   email_exists: 'Another account uses that email.',
   signup_disabled: 'New registrations are closed right now.',
@@ -70,6 +70,17 @@ export async function login(_: unknown, form: FormData): Promise<Result> {
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return authError(error);
   redirect(safeNext(form.get('next'), '/dashboard'));
+}
+
+/** Logging in and signing up are the same thing here. No email is needed. */
+export async function continueWithDiscord(_: unknown, form: FormData): Promise<Result> {
+  const next = safeNext(form.get('next'), '/dashboard');
+  const supabase = await userClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'discord', options: { redirectTo: `${siteUrl}/auth/confirm?via=discord&next=${encodeURIComponent(next)}` },
+  });
+  if (error) return authError(error);
+  redirect(data.url);
 }
 
 export async function logout() {

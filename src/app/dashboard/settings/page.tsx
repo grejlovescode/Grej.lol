@@ -17,7 +17,7 @@ export default async function Page() {
       <Block title="Username" about="This is your address. The old one stops working straight away, and someone else can take it."><UsernameForm current={account.username} host={siteHost} /></Block>
       <Block title="Discovery" about="Explore lists published sites. Your link works either way."><DiscoveryForm category={account.category} discoverable={account.discoverable} /></Block>
       <Block title="Email" about="Used to log in and to reset your password. It never appears on your site."><EmailForm current={user.email} pending={user.newEmail} /></Block>
-      <Block title="Password" about="Choose one you do not use anywhere else."><PasswordForm /></Block>
+      <Block title="Password" about="Choose one you do not use anywhere else."><PasswordForm hasPassword={user.hasPassword} /></Block>
       <Block title="Delete account" about="Removes your account, your site, your uploads and your statistics. This cannot be undone."><DeleteForm username={account.username} /></Block>
     </>
   );
