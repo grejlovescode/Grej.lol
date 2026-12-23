@@ -39,7 +39,7 @@ export function Monolith({ site, editing, views }: TemplateProps) {
       <header className="mo-head" data-edit="profile">
         {((layout.showStatus && profile.status) || (layout.showLocation && profile.location)) && (
           <div className="mo-strip">
-            {layout.showStatus && profile.status && <span>{profile.status}</span>}
+            {layout.showStatus && profile.status && <span className="mo-status">{profile.status}</span>}
             {layout.showLocation && profile.location && <span>{profile.location}</span>}
           </div>
         )}

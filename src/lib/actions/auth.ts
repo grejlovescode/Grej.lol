@@ -36,7 +36,8 @@ export async function register(_: unknown, form: FormData): Promise<Result<{ ema
   const supabase = await userClient();
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
-    options: { emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(next)}` },
+    // Kept with the account, so the name survives confirming on another device.
+    options: { data: name ? { wanted_username: name.slice(0, 30) } : undefined, emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(next)}` },
   });
   if (error) return authError(error);
   if (data.session) redirect(next); // email confirmation is switched off
@@ -111,7 +112,7 @@ export async function deleteAccount(_: unknown, form: FormData): Promise<Result>
   const { error } = await supabase.rpc('delete_my_account');
   if (error) return authError(error);
   await supabase.auth.signOut({ scope: 'local' });
-  if (account) revalidatePath(`/${account.username}`, 'layout');
+  if (account) revalidatePath(`/${account.username}`);
   revalidatePath('/');
   redirect('/login?deleted=1');
 }

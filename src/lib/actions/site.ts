@@ -53,7 +53,7 @@ export async function unpublishSite(): Promise<Result> {
 }
 
 function refreshPublic(...usernames: string[]) {
-  for (const name of usernames) revalidatePath(`/${name}`, 'layout');
+  for (const name of usernames) revalidatePath(`/${name}`);
   revalidatePath('/');
   revalidatePath('/dashboard', 'layout');
 }

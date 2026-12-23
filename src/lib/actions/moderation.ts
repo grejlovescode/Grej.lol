@@ -33,7 +33,7 @@ export async function moderate(_: unknown, form: FormData): Promise<Result<strin
   // The database checks that the caller is a moderator.
   const { error } = await supabase.rpc('moderate_site', { p_username: parsed.data.username, p_action: parsed.data.action });
   if (error) return error.code === '42501' ? fail('Only moderators can do that.') : dbError(error, 'moderate');
-  revalidatePath(`/${parsed.data.username}`, 'layout');
+  revalidatePath(`/${parsed.data.username}`);
   revalidatePath('/');
   revalidatePath('/moderation');
   const done = { suspend: 'is suspended', unsuspend: 'is live again', feature: 'is featured', unfeature: 'is no longer featured', dismiss: 'has no open reports' };

@@ -7,8 +7,8 @@ import { siteHost, siteUrl } from '@/lib/env';
 import { SiteRenderer } from '@/templates/SiteRenderer';
 
 // Rendered on the first visit, then cached. Publishing clears the cache for that
-// address at once (lib/actions/site.ts); the timer is only a safety net.
-export const revalidate = 300;
+// address at once (lib/actions/site.ts); the timer is what keeps the view count fresh.
+export const revalidate = 60;
 export const generateStaticParams = () => [];
 
 export async function generateMetadata({ params }: PageProps<'/[username]'>): Promise<Metadata> {

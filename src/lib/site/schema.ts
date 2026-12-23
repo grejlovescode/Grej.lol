@@ -39,7 +39,7 @@ export const backgroundSchema = z.object({
   dim: num(0, 1),
   /** Pixels, images and video only. */
   blur: num(0, 40),
-  position: z.enum(['top', 'center', 'bottom']),
+  position: z.enum(['top', 'center', 'bottom', 'left', 'right']),
   /** Drawn in the border colour over any background type. */
   pattern: z.enum(['none', 'dots', 'grid', 'lines', 'diagonal']),
   patternSize: num(8, 80),

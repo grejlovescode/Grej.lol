@@ -99,7 +99,7 @@ export function BackgroundPanel(props: PanelProps) {
   return (
     <>
       <Group>
-        <Choice label="Type" value={b.type} options={{ solid: 'Solid', gradient: 'Gradient', image: 'Image', video: 'Video' }} onChange={(type) => set({ type })} />
+        <Choice label="Type" value={b.type} options={{ solid: 'Solid', gradient: 'Gradient', image: 'Image', video: 'Video' }} onChange={(type) => set({ type, ...(type === 'image' && !b.imageUrl && { imageUrl: SCENES[0] }) })} />
         {b.type === 'solid' && <ColorField label="Color" value={theme.colors.background} onChange={(background) => colors({ background })} />}
         {b.type === 'gradient' && (
           <>
@@ -134,7 +134,7 @@ export function BackgroundPanel(props: PanelProps) {
             <RangeField label="Overlay" min={0} max={1} step={0.05} value={b.dim} format={percent} onChange={(dim) => set({ dim })} />
             <ColorField label="Overlay color" value={theme.colors.background} onChange={(background) => colors({ background })} />
             <RangeField label="Blur" min={0} max={40} step={1} value={b.blur} format={px} onChange={(blur) => set({ blur })} />
-            <Choice label="Keep in view" value={b.position} options={{ top: 'Top', center: 'Middle', bottom: 'Bottom' }} onChange={(position) => set({ position })} />
+            <Choice label="Keep in view" columns={3} value={b.position} options={{ center: 'Middle', left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }} onChange={(position) => set({ position })} />
           </>
         )}
       </Group>

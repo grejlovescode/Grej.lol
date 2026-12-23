@@ -17,7 +17,7 @@ export default async function Page() {
     <div className="grid gap-20">
       <section className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1.35fr_1fr]">
         <Link href="/editor" aria-label="Open your site in the editor" className="group block bg-coal">
-          <SitePreview site={site} style={{ aspectRatio: '16 / 10' }} className="transition-opacity group-hover:opacity-85" />
+          <SitePreview site={site} views={analytics.total} style={{ aspectRatio: '16 / 10' }} className="transition-opacity group-hover:opacity-85" />
         </Link>
         <div>
           <p className="flex items-center gap-2.5 text-[15px] text-smoke">

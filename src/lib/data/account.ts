@@ -25,7 +25,7 @@ export const requireUser = cache(async () => {
   const supabase = await userClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect('/login');
-  return { id: data.user.id, email: data.user.email ?? '', newEmail: data.user.new_email ?? null };
+  return { id: data.user.id, email: data.user.email ?? '', newEmail: data.user.new_email ?? null, wantedUsername: String(data.user.user_metadata.wanted_username ?? '') };
 });
 
 const COLUMNS = `id, username, display_name, bio, status, location, avatar_url, cover_url, category, selected_template, discoverable,

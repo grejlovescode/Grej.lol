@@ -72,3 +72,4 @@ ul.mo-projects > li + li { margin-top: var(--u); }
   .mo-links { grid-template-columns: 1fr; }
   .mo-links li > * { min-height: 0; gap: 4px; }
 }
+.mo-status::before { content: ''; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.6em; background: var(--accent); }

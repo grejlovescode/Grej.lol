@@ -45,7 +45,7 @@
 .site .s-back-in { position: sticky; top: 0; height: var(--screen); max-height: 100%; overflow: hidden; background: var(--bg); }
 .site .s-back-in[data-type='gradient'] { background: linear-gradient(var(--ga), var(--g1), var(--g2)); }
 .site .s-back-in > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.site .s-back-in > :is(img, video) { object-fit: cover; object-position: 50% var(--pos); filter: blur(var(--blur)); inset: calc(var(--blur) * -2); width: calc(100% + var(--blur) * 4); height: calc(100% + var(--blur) * 4); max-width: none; }
+.site .s-back-in > :is(img, video) { object-fit: cover; object-position: var(--pos); filter: blur(var(--blur)); inset: calc(var(--blur) * -2); width: calc(100% + var(--blur) * 4); height: calc(100% + var(--blur) * 4); max-width: none; }
 .site .s-dim { background: var(--bg); opacity: var(--dim); }
 
 .site .s-pattern { opacity: var(--po); background-size: var(--ps) var(--ps); }
@@ -139,4 +139,5 @@
 .site .s-audio svg { width: 15px; }
 .site .s-audio span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site .s-audio input { width: 74px; accent-color: var(--accent); }
+@media (scripting: none) { .site .s-enter { display: none; } }
 @media (prefers-reduced-motion: reduce) { .site .s-name-shimmer, .site .s-name-typewriter, .site .s-name-typewriter::after, .site .s-enter span { animation: none; } }
