@@ -1,0 +1,64 @@
+import { fail, ok, type Result } from './result';
+import { browserClient } from './supabase/browser';
+
+const MAX_BYTES = 15 * 1024 * 1024;
+const MAX_SIDE = 2000;
+const EXT: Record<string, string> = {
+  'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm',
+  'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav',
+};
+// Browsers disagree on these names.
+const ALIAS: Record<string, string> = { 'audio/x-m4a': 'audio/mp4', 'audio/m4a': 'audio/mp4', 'audio/mp3': 'audio/mpeg', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav' };
+
+const images = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
+export const ACCEPT = { image: images, cursor: images, video: 'video/mp4,video/webm', audio: '.mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav' } as const;
+export type MediaKind = keyof typeof ACCEPT;
+const WRONG: Record<MediaKind, string> = {
+  image: 'Use a PNG, JPG, WebP, AVIF or GIF image.', cursor: 'Use a PNG, JPG, WebP, AVIF or GIF image.',
+  video: 'Use an MP4 or WebM video.', audio: 'Use an MP3, M4A, OGG or WAV file.',
+};
+
+/** Shrinks and re-encodes pictures before they leave the device. This also drops location data. */
+async function compress(file: File, maxSide: number): Promise<Blob> {
+  if (file.type === 'image/gif' && maxSide === MAX_SIDE) return file; // would lose its animation
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  // Browsers only accept PNG reliably as a cursor.
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, maxSide === MAX_SIDE ? 'image/webp' : 'image/png', 0.84));
+  if (!blob) throw new Error('encode');
+  return blob;
+}
+
+export async function uploadMedia(file: File, profileId: string, kind: MediaKind): Promise<Result<string>> {
+  const type = ALIAS[file.type] ?? file.type;
+  const family = kind === 'cursor' ? 'image' : kind;
+  if (!(type in EXT) || !type.startsWith(`${family}/`)) return fail(WRONG[kind]);
+  let body: Blob = file;
+  if (family === 'image') {
+    try {
+      body = await compress(file, kind === 'cursor' ? 48 : MAX_SIDE);
+    } catch {
+      return fail('That image could not be read. Try saving it again as a PNG or JPG.');
+    }
+  }
+  if (body.size > MAX_BYTES) return fail('That file is over 15 MB. Use a smaller one.');
+  const contentType = family === 'image' ? body.type : type;
+
+  const storage = browserClient().storage.from('media');
+  const path = `${profileId}/${crypto.randomUUID()}.${EXT[contentType]}`;
+  try {
+    const { error } = await storage.upload(path, body, { contentType, cacheControl: '31536000' });
+    if (error) {
+      console.error('[upload]', error.message);
+      return fail(/security policy/i.test(error.message) ? 'Upload refused. You may have reached your limit of 120 files, or need to log in again.' : 'The upload failed. Try again in a moment.');
+    }
+  } catch {
+    return fail('Could not reach the server. Check your connection and try again.');
+  }
+  return ok(storage.getPublicUrl(path).data.publicUrl);
+}

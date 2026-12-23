@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+
+/* GREJ.LOL's own look. Sites people make never use anything from this file. */
+@theme {
+  --color-*: initial;
+  --color-void: #0a090a;
+  --color-coal: #141213;
+  --color-ash: #201c1e;
+  --color-line: #3a3337;
+  --color-bone: #f3eff1;
+  --color-smoke: #aba1a6;
+  --color-sakura: #ffb7ca;
+  --color-alarm: #ff9080;
+  --color-moss: #a9dcb4;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-host), system-ui, sans-serif;
+  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --radius-*: initial;
+  --radius-sm: 3px;
+  --radius-full: 999px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html { background: var(--color-void); color-scheme: dark; scroll-behavior: smooth; }
+  body { background: var(--color-void); color: var(--color-bone); font: 400 16px/1.55 var(--font-sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--color-sakura); color: var(--color-void); }
+  :focus-visible { outline: 2px solid var(--color-sakura); outline-offset: 3px; }
+  button:not(:disabled), [role='button'], summary { cursor: pointer; }
+  p { text-wrap: pretty; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+@utility wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(18px, 4vw, 64px);
+}
+
+/* The slash. In the address grej.lol/you, everything after it is yours, so its
+   angle is the one recurring shape: button ends, the mark, the hero opening. */
+@utility slant-end {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.85em) 100%, 0 100%);
+}
+
+/* A site drawn at a real device width and scaled to whatever box it is in. */
+.preview { position: relative; overflow: hidden; container-type: inline-size; }
+.preview > div { width: calc(var(--w) * 1px); transform-origin: 0 0; transform: scale(tan(atan2(100cqi, calc(var(--w) * 1px)))); }
+
+@keyframes caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

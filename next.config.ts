@@ -1,0 +1,44 @@
+import type { NextConfig } from 'next';
+
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const dev = process.env.NODE_ENV !== 'production';
+
+const csp = [
+  "default-src 'self'",
+  // Next.js inlines its bootstrap script. Nonces would force every page to be
+  // rendered per request, which public sites do not need.
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: http: data: blob:",
+  "media-src 'self' https: http: blob:",
+  "font-src 'self'",
+  `connect-src 'self' ${supabase} ${dev ? 'ws:' : ''}`,
+  'frame-src https://open.spotify.com https://w.soundcloud.com https://embed.music.apple.com https://www.youtube-nocookie.com https://player.vimeo.com',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const config: NextConfig = {
+  output: 'standalone',
+  poweredByHeader: false,
+  allowedDevOrigins: ['127.0.0.1'],
+  reactStrictMode: true,
+  outputFileTracingRoot: import.meta.dirname,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: csp },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ];
+  },
+};
+
+export default config;

@@ -1,0 +1,459 @@
+'use client';
+
+import { useState } from 'react';
+import { contrast } from '@/lib/site/color';
+import { FONTS, FONT_KEYS, LIMITS, PLATFORMS, SECTION_TYPES, TEMPLATE_SLUGS, type FontKey, type Platform } from '@/lib/site/options';
+import type { Background, Colors, Effects, Layout, Project, Section, SectionType, SiteDoc, SiteProfile, SocialLink, Typography } from '@/lib/site/types';
+import { embedFor, normalizeLink, normalizeUrl } from '@/lib/site/urls';
+import { applyPreset, defaultTheme, SCENES, TEMPLATES } from '@/templates/themes';
+import { SitePreview } from '../SitePreview';
+import { Button } from '../ui/Button';
+import { Choice, RangeField, Switch, TextArea, TextField } from '../ui/fields';
+import { ColorField, Group, IconButton, MediaField, SortList, UrlField } from './controls';
+import type { Edit } from './useEditor';
+
+export type PanelProps = { doc: SiteDoc; edit: Edit; profileId: string };
+
+const useParts = ({ doc, edit }: PanelProps) => ({
+  profile: (patch: Partial<SiteProfile>) => edit((d) => ({ ...d, profile: { ...d.profile, ...patch } }), `profile.${Object.keys(patch)}`),
+  colors: (patch: Partial<Colors>) => edit((d) => ({ ...d, theme: { ...d.theme, colors: { ...d.theme.colors, ...patch } } }), `colors.${Object.keys(patch)}`),
+  type: (patch: Partial<Typography>) => edit((d) => ({ ...d, theme: { ...d.theme, typography: { ...d.theme.typography, ...patch } } }), `type.${Object.keys(patch)}`),
+  background: (patch: Partial<Background>) => edit((d) => ({ ...d, theme: { ...d.theme, background: { ...d.theme.background, ...patch } } }), `bg.${Object.keys(patch)}`),
+  effects: (patch: Partial<Effects>) => edit((d) => ({ ...d, theme: { ...d.theme, effects: { ...d.theme.effects, ...patch } } }), `effects.${Object.keys(patch)}`),
+  layout: (patch: Partial<Layout>) => edit((d) => ({ ...d, theme: { ...d.theme, layout: { ...d.theme.layout, ...patch } } }), `layout.${Object.keys(patch)}`),
+  theme: doc.theme,
+});
+
+const percent = (v: number) => `${Math.round(v * 100)}%`;
+const px = (v: number) => `${v}px`;
+
+export function ProfilePanel(props: PanelProps) {
+  const { profile: set } = useParts(props);
+  const { profile } = props.doc;
+  return (
+    <Group>
+      <MediaField label="Avatar" shape="square" value={profile.avatarUrl} onChange={(avatarUrl) => set({ avatarUrl })} profileId={props.profileId} />
+      <MediaField label="Cover image" value={profile.coverUrl} onChange={(coverUrl) => set({ coverUrl })} profileId={props.profileId} />
+      <TextField label="Display name" value={profile.displayName} maxLength={60} onChange={(e) => set({ displayName: e.target.value })} />
+      <TextArea label="Biography" value={profile.bio} maxLength={600} onChange={(e) => set({ bio: e.target.value })} />
+      <TextField label="Status" value={profile.status} maxLength={80} placeholder="Open to work" onChange={(e) => set({ status: e.target.value })} />
+      <TextField label="Location" value={profile.location} maxLength={60} hint="Optional. A city is plenty." onChange={(e) => set({ location: e.target.value })} />
+    </Group>
+  );
+}
+
+export function AppearancePanel(props: PanelProps) {
+  const { layout: set, theme: { layout } } = useParts(props);
+  const { doc, edit } = props;
+  const { variants, card } = TEMPLATES[doc.template];
+  return (
+    <>
+      <Group title="Template">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-4">
+          {TEMPLATE_SLUGS.map((slug) => (
+            <li key={slug}>
+              <button type="button" aria-pressed={doc.template === slug} onClick={() => doc.template !== slug && edit((d) => ({ ...d, template: slug, theme: defaultTheme(slug) }))} className="group w-full text-left text-sm font-medium">
+                <SitePreview site={{ ...doc, template: slug, theme: slug === doc.template ? doc.theme : defaultTheme(slug) }} label={`${TEMPLATES[slug].name} with your content`} style={{ aspectRatio: '4 / 3' }} className="outline-offset-2 group-aria-pressed:outline-2 group-aria-pressed:outline-sakura" />
+                <span className="mt-2 block group-aria-pressed:text-sakura">{TEMPLATES[slug].name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-smoke">Switching keeps all your content and loads the new design. Undo brings the old one back.</p>
+      </Group>
+      <Group title="Layout">
+        <Choice label="Arrangement" value={layout.variant} options={variants} onChange={(variant) => set({ variant })} />
+        <Choice label="Alignment" value={layout.align} options={{ left: 'Left', center: 'Center', right: 'Right' }} onChange={(align) => set({ align })} />
+        <Choice label="Social links" value={layout.linkStyle} options={{ design: 'As designed', icons: 'Icons', buttons: 'Buttons' }} onChange={(linkStyle) => set({ linkStyle })} />
+        <RangeField label="Spacing" min={0.5} max={1.8} step={0.05} value={layout.spacing} format={percent} onChange={(spacing) => set({ spacing })} />
+      </Group>
+      {card && (
+        <Group title="Card">
+          {layout.variant === 'a' ? (
+            <>
+              <RangeField label="Opacity" min={0} max={1} step={0.05} value={layout.cardOpacity} format={percent} onChange={(cardOpacity) => set({ cardOpacity })} />
+              <RangeField label="Blur behind" min={0} max={40} step={1} value={layout.cardBlur} format={px} onChange={(cardBlur) => set({ cardBlur })} />
+            </>
+          ) : <p className="text-sm text-smoke">Opacity and blur need the Card arrangement.</p>}
+          <RangeField label="Rounded corners" min={0} max={40} step={1} value={layout.cardRadius} format={px} onChange={(cardRadius) => set({ cardRadius })} />
+          <RangeField label="Width" min={320} max={900} step={10} value={layout.cardWidth} format={px} onChange={(cardWidth) => set({ cardWidth })} />
+          <Switch label="Tilt towards the mouse" checked={layout.cardTilt} onChange={(cardTilt) => set({ cardTilt })} hint="See it in Preview." />
+        </Group>
+      )}
+      <Group title="Show on the page">
+        <Switch label="Avatar" checked={layout.showAvatar} onChange={(showAvatar) => set({ showAvatar })} />
+        <Switch label="Cover image" checked={layout.showCover} onChange={(showCover) => set({ showCover })} />
+        <Switch label="Biography" checked={layout.showBio} onChange={(showBio) => set({ showBio })} />
+        <Switch label="Status" checked={layout.showStatus} onChange={(showStatus) => set({ showStatus })} />
+        <Switch label="View count" checked={layout.showViews} onChange={(showViews) => set({ showViews })} />
+        <Switch label="Location" checked={layout.showLocation} onChange={(showLocation) => set({ showLocation })} />
+      </Group>
+    </>
+  );
+}
+
+export function BackgroundPanel(props: PanelProps) {
+  const { background: set, colors, theme } = useParts(props);
+  const b = theme.background;
+  const media = b.type === 'image' || b.type === 'video';
+  return (
+    <>
+      <Group>
+        <Choice label="Type" value={b.type} options={{ solid: 'Solid', gradient: 'Gradient', image: 'Image', video: 'Video' }} onChange={(type) => set({ type })} />
+        {b.type === 'solid' && <ColorField label="Color" value={theme.colors.background} onChange={(background) => colors({ background })} />}
+        {b.type === 'gradient' && (
+          <>
+            <ColorField label="From" value={b.gradientFrom} onChange={(gradientFrom) => set({ gradientFrom })} />
+            <ColorField label="To" value={b.gradientTo} onChange={(gradientTo) => set({ gradientTo })} />
+            <RangeField label="Angle" min={0} max={360} step={5} value={b.gradientAngle} format={(v) => `${v}°`} onChange={(gradientAngle) => set({ gradientAngle })} />
+          </>
+        )}
+        {b.type === 'image' && (
+          <>
+            <MediaField label="Your image" value={b.imageUrl} onChange={(imageUrl) => set({ imageUrl })} profileId={props.profileId} />
+            <div>
+              <p className="mb-1.5 text-sm font-medium">Or use one of ours</p>
+              <div className="grid grid-cols-3 gap-2">
+                {SCENES.map((url, i) => (
+                  <button key={url} type="button" aria-label={`Background ${i + 1}`} aria-pressed={b.imageUrl === url} onClick={() => set({ imageUrl: url })} className="outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-sakura">
+                    <img src={url} alt="" loading="lazy" className="aspect-[3/2] w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+        {b.type === 'video' && (
+          <>
+            <MediaField label="Video" kind="video" value={b.videoUrl} onChange={(videoUrl) => set({ videoUrl })} profileId={props.profileId} />
+            <p className="text-sm text-smoke">MP4 or WebM, up to 15 MB. It plays muted, on a loop.</p>
+          </>
+        )}
+        {media && (
+          <>
+            <RangeField label="Overlay" min={0} max={1} step={0.05} value={b.dim} format={percent} onChange={(dim) => set({ dim })} />
+            <ColorField label="Overlay color" value={theme.colors.background} onChange={(background) => colors({ background })} />
+            <RangeField label="Blur" min={0} max={40} step={1} value={b.blur} format={px} onChange={(blur) => set({ blur })} />
+            <Choice label="Keep in view" value={b.position} options={{ top: 'Top', center: 'Middle', bottom: 'Bottom' }} onChange={(position) => set({ position })} />
+          </>
+        )}
+      </Group>
+      <Group title="Pattern">
+        <Choice label="Drawn over the background" columns={3} value={b.pattern} options={{ none: 'None', dots: 'Dots', grid: 'Grid', lines: 'Lines', diagonal: 'Diagonal' }} onChange={(pattern) => set({ pattern })} />
+        {b.pattern !== 'none' && (
+          <>
+            <RangeField label="Size" min={8} max={80} step={2} value={b.patternSize} format={px} onChange={(patternSize) => set({ patternSize })} />
+            <RangeField label="Strength" min={0.05} max={1} step={0.05} value={b.patternOpacity} format={percent} onChange={(patternOpacity) => set({ patternOpacity })} />
+          </>
+        )}
+      </Group>
+    </>
+  );
+}
+
+function FontList({ label, value, onChange }: { label: string; value: FontKey; onChange: (f: FontKey) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
+      <div className="h-56 overflow-y-auto rounded-sm bg-ash p-1">
+        {FONT_KEYS.map((key) => (
+          <label key={key} className="flex h-11 cursor-pointer items-center rounded-sm px-3 text-lg hover:bg-line has-checked:bg-bone has-checked:text-void has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-sakura" style={{ fontFamily: FONTS[key].css }}>
+            <input type="radio" name={label} className="sr-only" checked={value === key} onChange={() => onChange(key)} />
+            {FONTS[key].name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function TypographyPanel(props: PanelProps) {
+  const { type: set, theme: { typography: t } } = useParts(props);
+  return (
+    <>
+      <Group title="Headings">
+        <FontList label="Heading font" value={t.headingFont} onChange={(headingFont) => set({ headingFont })} />
+        <RangeField label="Name size" min={0.4} max={1.8} step={0.05} value={t.nameScale} format={percent} onChange={(nameScale) => set({ nameScale })} />
+        <RangeField label="Heading size" min={0.5} max={1.6} step={0.05} value={t.headingScale} format={percent} onChange={(headingScale) => set({ headingScale })} />
+        <RangeField label="Heading weight" min={300} max={900} step={50} value={t.headingWeight} format={String} onChange={(headingWeight) => set({ headingWeight })} />
+        <RangeField label="Letter spacing" min={-0.08} max={0.2} step={0.005} value={t.letterSpacing} format={(v) => `${(v * 100).toFixed(1)}%`} onChange={(letterSpacing) => set({ letterSpacing })} />
+        <Choice label="Capitals" columns={2} value={t.headingCase} options={{ design: 'As designed', none: 'As typed', uppercase: 'ALL CAPS', lowercase: 'lowercase' }} onChange={(headingCase) => set({ headingCase })} />
+      </Group>
+      <Group title="Body text">
+        <FontList label="Body font" value={t.bodyFont} onChange={(bodyFont) => set({ bodyFont })} />
+        <RangeField label="Text size" min={13} max={24} step={1} value={t.bodySize} format={px} onChange={(bodySize) => set({ bodySize })} />
+        <RangeField label="Text weight" min={300} max={700} step={50} value={t.bodyWeight} format={String} onChange={(bodyWeight) => set({ bodyWeight })} />
+        <RangeField label="Line height" min={1.1} max={2.1} step={0.05} value={t.lineHeight} format={(v) => v.toFixed(2)} onChange={(lineHeight) => set({ lineHeight })} />
+      </Group>
+      <p className="text-sm text-smoke">Some fonts come in one weight only, so the weight slider has little effect on them.</p>
+    </>
+  );
+}
+
+export function ColorsPanel(props: PanelProps) {
+  const { colors: set, theme } = useParts(props);
+  const { colors: c } = theme;
+  const weak = ([['Primary text', c.text], ['Secondary text', c.muted]] as const).filter(([, v]) => contrast(v, c.background) < 4.5).map(([n]) => n);
+  return (
+    <>
+      <Group title="Palettes">
+        <div className="grid grid-cols-2 gap-2">
+          {TEMPLATES[props.doc.template].presets.map((p) => (
+            <button key={p.id} type="button" onClick={() => props.edit((d) => ({ ...d, theme: applyPreset(d.theme, p) }))} className="flex items-center gap-2.5 rounded-sm bg-ash p-2 text-left text-sm font-medium hover:bg-line">
+              <span className="flex h-8 w-14 shrink-0 overflow-hidden" aria-hidden="true">
+                {[p.colors.background, p.colors.text, p.colors.accent].map((v, i) => <i key={i} className="flex-1" style={{ background: v }} />)}
+              </span>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      </Group>
+      <Group title="Colors">
+        <ColorField label="Background" value={c.background} onChange={(background) => set({ background })} />
+        <ColorField label="Primary text" value={c.text} onChange={(text) => set({ text })} />
+        <ColorField label="Secondary text" value={c.muted} onChange={(muted) => set({ muted })} />
+        <ColorField label="Accent" value={c.accent} onChange={(accent) => set({ accent })} />
+        <ColorField label="Borders" value={c.border} onChange={(border) => set({ border })} />
+        {weak.length > 0 && <p role="status" className="text-sm text-alarm">{weak.join(' and ')} may be hard to read on this background.</p>}
+        {theme.background.type === 'gradient' && <p className="text-sm text-smoke">Your page uses a gradient. Its colors are under Background.</p>}
+      </Group>
+    </>
+  );
+}
+
+export function EffectsPanel(props: PanelProps) {
+  const { effects: set, theme: { effects: e } } = useParts(props);
+  return (
+    <>
+      <Group>
+        <Choice label="Name" columns={2} value={e.name} options={{ none: 'None', glow: 'Glow', shimmer: 'Shimmer', typewriter: 'Typewriter' }} onChange={(name) => set({ name })} />
+        <Choice label="Background effect" columns={2} value={e.ambient} options={{ none: 'None', snow: 'Snow', rain: 'Rain', stars: 'Stars', grain: 'Film grain', drift: 'Drifting light', scanlines: 'Scanlines' }} onChange={(ambient) => set({ ambient })} />
+        <Choice label="Entrance" columns={2} value={e.entrance} options={{ none: 'None', fade: 'Fade', rise: 'Rise', wipe: 'Wipe' }} onChange={(entrance) => set({ entrance })} />
+        <Choice label="Links on hover" columns={2} value={e.hover} options={{ none: 'None', underline: 'Underline', shift: 'Shift', invert: 'Highlight' }} onChange={(hover) => set({ hover })} />
+      </Group>
+      <Group title="Enter screen">
+        <Switch label="Visitors click to enter" checked={e.enter} onChange={(enter) => set({ enter })} hint="Your music starts with that click. See it in Preview." />
+        {e.enter && <TextField label="Text on the screen" value={e.enterText} maxLength={40} onChange={(ev) => set({ enterText: ev.target.value })} />}
+      </Group>
+      <Group title="Music">
+        <MediaField label="Audio file" kind="audio" value={e.audioUrl} onChange={(audioUrl) => set({ audioUrl })} profileId={props.profileId} />
+        {e.audioUrl ? (
+          <>
+            <TextField label="Track name" value={e.audioTitle} maxLength={60} onChange={(ev) => set({ audioTitle: ev.target.value })} />
+            <RangeField label="Starting volume" min={0} max={1} step={0.05} value={e.volume} format={percent} onChange={(volume) => set({ volume })} />
+            {!e.enter && <p className="text-sm text-smoke">Browsers block sound until someone clicks. Turn on the enter screen, or visitors press play themselves.</p>}
+          </>
+        ) : <p className="text-sm text-smoke">MP3, M4A, OGG or WAV, up to 15 MB. Only upload music you are allowed to use.</p>}
+      </Group>
+      <Group title="Cursor">
+        <Choice label="Style" columns={2} value={e.cursor} options={{ none: 'Normal', custom: 'Your image', spotlight: 'Spotlight', crosshair: 'Crosshair' }} onChange={(cursor) => set({ cursor })} />
+        {e.cursor === 'custom' && <MediaField label="Cursor image" kind="cursor" shape="square" value={e.cursorUrl} onChange={(cursorUrl) => set({ cursorUrl })} profileId={props.profileId} />}
+      </Group>
+      <p className="text-sm text-smoke">Visitors who ask their device for less motion see the page without animation.</p>
+    </>
+  );
+}
+
+const patchItem = <T extends { id: string }>(items: T[], id: string, patch: Partial<T>) => items.map((i) => (i.id === id ? { ...i, ...patch } : i));
+
+function Row({ title, tools, visible, onVisible, onRemove, open, onOpen, children }: {
+  title: string; tools: React.ReactNode; visible: boolean; onVisible: (v: boolean) => void; onRemove: () => void; open: boolean; onOpen: () => void; children: React.ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex items-center p-1">
+        {tools}
+        <button type="button" aria-expanded={open} onClick={onOpen} className={`min-w-0 flex-1 truncate rounded-sm px-2 py-1.5 text-left text-[15px] font-medium hover:text-sakura ${visible ? '' : 'text-smoke line-through decoration-1'}`}>{title}</button>
+        <IconButton icon={visible ? 'eye' : 'eyeOff'} label={visible ? `Hide ${title}` : `Show ${title}`} onClick={() => onVisible(!visible)} />
+        <IconButton icon="trash" danger label={`Remove ${title}`} onClick={onRemove} />
+      </div>
+      {open && <div className="grid gap-4 border-t border-line p-4">{children}</div>}
+    </>
+  );
+}
+
+export function LinksPanel({ doc, edit }: PanelProps) {
+  const [open, setOpen] = useState<string | null>(null);
+  const set = (id: string, patch: Partial<SocialLink>) => edit((d) => ({ ...d, links: patchItem(d.links, id, patch) }), `link.${id}.${Object.keys(patch)}`);
+  const add = (platform: Platform) => {
+    const id = crypto.randomUUID();
+    edit((d) => ({
+      ...d,
+      links: [...d.links, { id, platform, label: '', url: '', visible: true }],
+      sections: d.sections.some((s) => s.type === 'links') ? d.sections : [...d.sections, { id: crypto.randomUUID(), type: 'links', visible: true, config: { title: 'Links' } }],
+    }));
+    setOpen(id);
+  };
+  return (
+    <>
+      <Group>
+        {doc.links.length === 0 && <p className="text-smoke">No links yet. Add the first one below.</p>}
+        <SortList items={doc.links} onChange={(links) => edit((d) => ({ ...d, links }), 'links.order')} render={(l, tools) => (
+          <Row title={l.label || PLATFORMS[l.platform].name} tools={tools} visible={l.visible} onVisible={(visible) => set(l.id, { visible })}
+            onRemove={() => edit((d) => ({ ...d, links: d.links.filter((x) => x.id !== l.id) }))} open={open === l.id} onOpen={() => setOpen(open === l.id ? null : l.id)}>
+            <UrlField label="Address" value={l.url} placeholder={PLATFORMS[l.platform].hint} normalize={(v) => normalizeLink(l.platform, v)} onChange={(url) => set(l.id, { url })}
+              invalid={l.platform === 'email' ? 'Enter an email address.' : l.platform === 'discord' ? 'Enter a full link, like https://discord.gg/your-invite' : 'That is not a link yet. It is not saved.'} />
+            <TextField label="Label" value={l.label} maxLength={60} placeholder={PLATFORMS[l.platform].name} onChange={(e) => set(l.id, { label: e.target.value })} />
+          </Row>
+        )} />
+      </Group>
+      {doc.links.length < LIMITS.links && (
+        <Group title="Add a link">
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(PLATFORMS) as Platform[]).map((p) => <Button key={p} size="sm" onClick={() => add(p)}>{PLATFORMS[p].name}</Button>)}
+          </div>
+        </Group>
+      )}
+    </>
+  );
+}
+
+export function ProjectsPanel({ doc, edit, profileId }: PanelProps) {
+  const [open, setOpen] = useState<string | null>(null);
+  const set = (id: string, patch: Partial<Project>) => edit((d) => ({ ...d, projects: patchItem(d.projects, id, patch) }), `project.${id}.${Object.keys(patch)}`);
+  const add = () => {
+    const id = crypto.randomUUID();
+    edit((d) => ({
+      ...d,
+      projects: [...d.projects, { id, title: '', description: '', imageUrl: '', url: '', visible: true }],
+      sections: d.sections.some((s) => s.type === 'projects') ? d.sections : [...d.sections, { id: crypto.randomUUID(), type: 'projects', visible: true, config: { title: 'Projects' } }],
+    }));
+    setOpen(id);
+  };
+  return (
+    <Group>
+      {doc.projects.length === 0 && <p className="text-smoke">Nothing here yet. Add something you made.</p>}
+      <SortList items={doc.projects} onChange={(projects) => edit((d) => ({ ...d, projects }), 'projects.order')} render={(p, tools) => (
+        <Row title={p.title || 'Untitled project'} tools={tools} visible={p.visible} onVisible={(visible) => set(p.id, { visible })}
+          onRemove={() => edit((d) => ({ ...d, projects: d.projects.filter((x) => x.id !== p.id) }))} open={open === p.id} onOpen={() => setOpen(open === p.id ? null : p.id)}>
+          <TextField label="Title" value={p.title} maxLength={100} onChange={(e) => set(p.id, { title: e.target.value })} hint={p.title ? undefined : 'A project needs a title to appear.'} />
+          <TextArea label="Description" rows={3} value={p.description} maxLength={600} onChange={(e) => set(p.id, { description: e.target.value })} />
+          <UrlField label="Link" value={p.url} placeholder="https://" normalize={normalizeUrl} onChange={(url) => set(p.id, { url })} invalid="That is not a link yet. It is not saved." />
+          <MediaField label="Image" value={p.imageUrl} onChange={(imageUrl) => set(p.id, { imageUrl })} profileId={profileId} />
+        </Row>
+      )} />
+      {doc.projects.length < LIMITS.projects ? <Button onClick={add} className="justify-self-start">Add project</Button> : <p className="text-sm text-smoke">That is the maximum of {LIMITS.projects} projects.</p>}
+    </Group>
+  );
+}
+
+const newSection = (type: SectionType): Section => {
+  const base = { id: crypto.randomUUID(), visible: true };
+  switch (type) {
+    case 'text': return { ...base, type, config: { title: 'New section', body: '' } };
+    case 'links': return { ...base, type, config: { title: 'Links' } };
+    case 'projects': return { ...base, type, config: { title: 'Projects' } };
+    case 'list': return { ...base, type, config: { title: 'List', rows: [{ label: '', detail: '' }] } };
+    case 'quote': return { ...base, type, config: { text: '', source: '' } };
+    case 'gallery': return { ...base, type, config: { title: 'Gallery', images: [] } };
+    case 'music': return { ...base, type, config: { title: 'Music', url: '' } };
+    case 'video': return { ...base, type, config: { title: 'Video', url: '' } };
+  }
+};
+
+export function SectionsPanel({ doc, edit, profileId, selected, onSelect, onGo }: PanelProps & { selected: string | null; onSelect: (id: string | null) => void; onGo: (panel: 'links' | 'projects') => void }) {
+  const replace = (s: Section, key: string) => edit((d) => ({ ...d, sections: d.sections.map((x) => (x.id === s.id ? s : x)) }), `section.${s.id}.${key}`);
+  const add = (type: SectionType) => {
+    const section = newSection(type);
+    edit((d) => ({ ...d, sections: [...d.sections, section] }));
+    onSelect(section.id);
+  };
+  const label = (s: Section) => ('title' in s.config && s.config.title) || SECTION_TYPES[s.type].name;
+  return (
+    <>
+      <Group>
+        {doc.sections.length === 0 && <p className="text-smoke">Your page is only a header right now. Add a section below.</p>}
+        <SortList items={doc.sections} onChange={(sections) => edit((d) => ({ ...d, sections }), 'sections.order')} render={(s, tools) => (
+          <Row title={label(s)} tools={tools} visible={s.visible} onVisible={(visible) => replace({ ...s, visible }, 'visible')}
+            onRemove={() => edit((d) => ({ ...d, sections: d.sections.filter((x) => x.id !== s.id) }))} open={selected === s.id} onOpen={() => onSelect(selected === s.id ? null : s.id)}>
+            <SectionFields section={s} replace={replace} profileId={profileId} onGo={onGo} />
+          </Row>
+        )} />
+      </Group>
+      {doc.sections.length < LIMITS.sections && (
+        <Group title="Add a section">
+          <ul className="grid gap-1">
+            {(Object.keys(SECTION_TYPES) as SectionType[])
+              .filter((t) => !('single' in SECTION_TYPES[t] && doc.sections.some((s) => s.type === t)))
+              .map((t) => (
+                <li key={t}>
+                  <button type="button" onClick={() => add(t)} className="w-full rounded-sm px-3 py-2 text-left hover:bg-ash">
+                    <span className="block text-[15px] font-medium">{SECTION_TYPES[t].name}</span>
+                    <span className="block text-sm text-smoke">{SECTION_TYPES[t].about}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Group>
+      )}
+    </>
+  );
+}
+
+function SectionFields({ section: s, replace, profileId, onGo }: { section: Section; replace: (s: Section, key: string) => void; profileId: string; onGo: (panel: 'links' | 'projects') => void }) {
+  const heading = 'title' in s.config && (
+    <TextField label="Heading" value={s.config.title} maxLength={80} onChange={(e) => replace({ ...s, config: { ...s.config, title: e.target.value } } as Section, 'title')} />
+  );
+  switch (s.type) {
+    case 'text':
+      return <>{heading}<TextArea label="Text" rows={8} maxLength={4000} value={s.config.body} hint="Leave an empty line to start a new paragraph." onChange={(e) => replace({ ...s, config: { ...s.config, body: e.target.value } }, 'body')} /></>;
+    case 'links':
+    case 'projects':
+      return <>{heading}<Button className="justify-self-start" onClick={() => onGo(s.type as 'links' | 'projects')}>{s.type === 'links' ? 'Edit links' : 'Edit projects'}</Button></>;
+    case 'quote':
+      return (
+        <>
+          <TextArea label="Quote" rows={3} maxLength={300} value={s.config.text} onChange={(e) => replace({ ...s, config: { ...s.config, text: e.target.value } }, 'text')} />
+          <TextField label="Source" maxLength={80} value={s.config.source} onChange={(e) => replace({ ...s, config: { ...s.config, source: e.target.value } }, 'source')} />
+        </>
+      );
+    case 'list': {
+      const rows = (next: typeof s.config.rows, key: string) => replace({ ...s, config: { ...s.config, rows: next } }, key);
+      return (
+        <>
+          {heading}
+          <div className="grid gap-3">
+            {s.config.rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[1fr_1.4fr_auto] items-end gap-2">
+                <TextField label={i === 0 ? 'Label' : `Label ${i + 1}`} value={r.label} maxLength={80} onChange={(e) => rows(s.config.rows.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)), `row${i}`)} />
+                <TextField label={i === 0 ? 'Detail' : `Detail ${i + 1}`} value={r.detail} maxLength={160} onChange={(e) => rows(s.config.rows.map((x, n) => (n === i ? { ...x, detail: e.target.value } : x)), `row${i}`)} />
+                <IconButton icon="close" label={`Remove row ${i + 1}`} onClick={() => rows(s.config.rows.filter((_, n) => n !== i), 'remove')} />
+              </div>
+            ))}
+          </div>
+          {s.config.rows.length < LIMITS.listRows && <Button size="sm" className="justify-self-start bg-line" onClick={() => rows([...s.config.rows, { label: '', detail: '' }], 'add')}>Add row</Button>}
+        </>
+      );
+    }
+    case 'gallery': {
+      const images = (next: typeof s.config.images, key: string) => replace({ ...s, config: { ...s.config, images: next } }, key);
+      return (
+        <>
+          {heading}
+          {s.config.images.map((img, i) => (
+            <div key={`${i}-${img.url}`} className="grid gap-2">
+              <MediaField label={`Image ${i + 1}`} value={img.url} profileId={profileId} onChange={(url) => images(url ? s.config.images.map((x, n) => (n === i ? { ...x, url } : x)) : s.config.images.filter((_, n) => n !== i), 'images')} />
+              <TextField label="Description" hint={i === 0 ? 'Read aloud to people who cannot see the image.' : undefined} value={img.alt} maxLength={160} onChange={(e) => images(s.config.images.map((x, n) => (n === i ? { ...x, alt: e.target.value } : x)), `alt${i}`)} />
+            </div>
+          ))}
+          {s.config.images.length < LIMITS.gallery && <MediaField key={s.config.images.length} label="Add an image" value="" profileId={profileId} onChange={(url) => url && images([...s.config.images, { url, alt: '' }], 'add')} />}
+        </>
+      );
+    }
+    case 'music':
+    case 'video': {
+      const music = s.type === 'music';
+      return (
+        <>
+          {heading}
+          <UrlField
+            label={music ? 'Track, album or playlist' : 'Video'} value={s.config.url} placeholder={music ? 'https://open.spotify.com/track/' : 'https://youtube.com/watch?v='}
+            hint={music ? 'Spotify, SoundCloud, Apple Music or YouTube.' : 'YouTube or Vimeo.'}
+            normalize={(v) => { const url = normalizeUrl(v); return url === '' || (url && embedFor(url)) ? url : null; }}
+            onChange={(url) => replace({ ...s, config: { ...s.config, url } }, 'url')} invalid="That link cannot be played here. It is not saved."
+          />
+        </>
+      );
+    }
+  }
+}
