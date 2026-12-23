@@ -4,7 +4,7 @@ Shows on someone's page what they are doing on Discord, through your own server 
 
 ## Set it up
 
-1. Make an application at [discord.com/developers](https://discord.com/developers/applications). Under **Bot**, turn on **Presence Intent** and **Server Members Intent**, and copy the token. The token is a password: it goes in the bot's settings and nowhere else. For the picture, upload `logo.png` from this folder.
+1. Make an application at [discord.com/developers](https://discord.com/developers/applications). Under **Bot**, turn on **Presence Intent** and **Server Members Intent**, and copy the token. The token is a password: it goes in the bot's settings and nowhere else. For the picture, upload `logo.png` or `logo-g.png` from this folder.
 2. Under **OAuth2 → URL Generator**, pick the scopes `bot` and `applications.commands` and the permissions **Manage Roles** and **Create Invite** (some pages call it Create Instant Invite). Open the link and add the bot to your server.
 3. Start it on a machine that stays on, with Python 3.10 or newer:
 
