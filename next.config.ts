@@ -1,9 +1,14 @@
 import type { NextConfig } from 'next';
+import sites from './sites.json';
 
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const dev = process.env.NODE_ENV !== 'production';
 
-const presence = process.env.NEXT_PUBLIC_PRESENCE_URL ? '' : 'https://api.lanyard.rest';
+/** Public settings that belong to one address, so other copies of this site never use its bot. The host's own settings win. */
+const known: Record<string, Record<string, string>> = sites;
+const env = Object.fromEntries(Object.entries(known[(process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')] ?? {}).map(([name, value]) => [name, process.env[name] || value]));
+
+const presence = process.env.NEXT_PUBLIC_PRESENCE_URL || env.NEXT_PUBLIC_PRESENCE_URL ? '' : 'https://api.lanyard.rest';
 
 const csp = [
   "default-src 'self'",
@@ -24,6 +29,7 @@ const csp = [
 ].join('; ');
 
 const config: NextConfig = {
+  env,
   output: 'standalone',
   poweredByHeader: false,
   allowedDevOrigins: ['127.0.0.1'],

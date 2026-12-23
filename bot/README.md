@@ -28,7 +28,7 @@ Shows on someone's page what they are doing on Discord, through your own server 
 
    Keep both files next to `bot.py`. `key.pem` is private. `/health` answers `{"ok": true}` when the bot is connected.
 5. For the **Connect Discord** button, set up Discord login in Supabase with *this same application*: under **OAuth2**, add the callback address that Supabase shows in **Authentication → Providers → Discord**, enter the client ID and secret there, and turn on **Allow manual linking**.
-6. Give the site these settings and build it again. `BOT_CERT` is only for a bot with its own certificate: the text of `cert.pem` on one line, without its first and last line.
+6. Give the site these settings and build it again. `BOT_CERT` is only for a bot with its own certificate: the text of `cert.pem` on one line, without its first and last line. For grej.lol they are in [`sites.json`](../sites.json), because none of them is secret.
 
    ```
    NEXT_PUBLIC_PRESENCE_URL=https://bot.example.com
