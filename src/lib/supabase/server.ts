@@ -2,7 +2,7 @@ import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
-import { supabaseEnv } from '../env';
+import { COOKIE_CONTENT, supabaseEnv } from '../env';
 
 /** Acts as the signed-in user. Row level security decides what it can touch. */
 export async function userClient() {
@@ -10,6 +10,7 @@ export async function userClient() {
   const { url, key } = supabaseEnv();
   return createServerClient(url, key, {
     cookies: {
+      encode: COOKIE_CONTENT,
       getAll: () => store.getAll(),
       setAll(list) {
         try {

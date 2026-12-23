@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isConfigured, supabaseEnv } from './lib/env';
+import { COOKIE_CONTENT, isConfigured, supabaseEnv } from './lib/env';
 
 const PRIVATE = /^\/(dashboard|editor|preview|claim|moderation)(\/|$)/;
 const SIGNED_OUT_ONLY = /^\/(login|register)$/;
@@ -13,6 +13,7 @@ export async function proxy(request: NextRequest) {
 
   const supabase = createServerClient(url, key, {
     cookies: {
+      encode: COOKIE_CONTENT,
       getAll: () => request.cookies.getAll(),
       setAll(list, headers) {
         for (const { name, value } of list) request.cookies.set(name, value);

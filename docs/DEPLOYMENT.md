@@ -111,6 +111,8 @@ server {
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffer_size 16k;   # logins travel in the headers, and 4k is tight
+    proxy_buffers 8 16k;
     proxy_buffers 8 32k;
     proxy_buffer_size 32k;   # login cookies are larger than the default allows
   }

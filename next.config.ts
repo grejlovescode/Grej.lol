@@ -32,6 +32,8 @@ const config: NextConfig = {
   env,
   output: 'standalone',
   poweredByHeader: false,
+  // nginx allows 4 KB of headers by default, and a renewed login needs most of it. The page itself still preloads its fonts.
+  reactMaxHeadersLength: 0,
   allowedDevOrigins: ['127.0.0.1'],
   reactStrictMode: true,
   outputFileTracingRoot: import.meta.dirname,
@@ -43,7 +45,7 @@ const config: NextConfig = {
           { key: 'Content-Security-Policy', value: csp },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), display-capture=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         ],
