@@ -5,6 +5,7 @@ import { contrast } from '@/lib/site/color';
 import { FONTS, FONT_KEYS, fontCss, LIMITS, PLATFORMS, SECTION_TYPES, TEMPLATE_SLUGS, WORLDS, WORLD_KEYS, type AnyFont, type Platform, type TemplateSlug, type World } from '@/lib/site/options';
 import type { Background, Colors, Effects, Layout, Project, Section, SectionType, SiteDoc, SiteProfile, SocialLink, Track, Typography } from '@/lib/site/types';
 import { readLook, subscribeLook, surprise } from '@/lib/site/look';
+import { MAX_MB } from '@/lib/upload';
 import { WorldCanvas } from '@/templates/space/WorldCanvas';
 import { embedFor, normalizeLink, normalizeUrl } from '@/lib/site/urls';
 import { BADGES, BADGE_KEYS, type Badge } from '@/lib/site/badges';
@@ -231,7 +232,7 @@ export function BackgroundPanel(props: PanelProps) {
         {b.type === 'video' && (
           <>
             <MediaField label="Video" kind="video" value={b.videoUrl} onChange={(videoUrl) => set({ videoUrl })} profileId={props.profileId} />
-            <p className="text-sm text-smoke">MP4 or WebM, up to 30 MB. It plays muted, on a loop.</p>
+            <p className="text-sm text-smoke">MP4, MOV or WebM, up to {MAX_MB.video} MB. Around 10 seconds in 720p works well. It plays muted, on a loop.</p>
           </>
         )}
         {media && (

@@ -69,6 +69,27 @@ function Slides({ urls, seconds, still }: { urls: string[]; seconds: number; sti
   return urls.map((url, i) => (i === now || (!still && (i === (now + 1) % count || i === (now + count - 1) % count))) && <img key={`${i}-${url}`} src={url} alt="" data-show={i === now || undefined} />);
 }
 
+/** A muted loop. Holds its first picture for reduced motion, and waits for a tap where the phone does not let it start by itself. */
+function Film({ url, still }: { url: string; still: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const film = ref.current;
+    if (!film || still) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const start = () => {
+      if (calm.matches) return film.pause();
+      film.muted = true;
+      film.play().catch(() => {});
+    };
+    const tap = () => { if (film.paused) start(); };
+    start();
+    calm.addEventListener('change', start);
+    addEventListener('pointerup', tap);
+    return () => { calm.removeEventListener('change', start); removeEventListener('pointerup', tap); };
+  }, [still]);
+  return <video ref={ref} src={url} muted loop playsInline preload={still ? 'metadata' : 'auto'} />;
+}
+
 const isParticles = (v: string): v is Kind => ['snow', 'rain', 'stars', 'petals'].includes(v);
 
 function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
@@ -78,7 +99,7 @@ function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
       <div className="s-back-in" data-type={b.type} data-parallax={b.parallax || undefined}>
         {b.type === 'image' && b.imageUrl && <Slides urls={[b.imageUrl, ...b.slides.filter(Boolean)]} seconds={b.slideSeconds} still={still} />}
         {b.type === 'world' && <WorldCanvas world={b.world} from={b.gradientFrom} to={b.gradientTo} accent={site.theme.colors.accent} speed={b.worldSpeed} still={still} />}
-        {b.type === 'video' && b.videoUrl && <video key={b.videoUrl} src={b.videoUrl} autoPlay={!still} muted loop playsInline preload={still ? 'metadata' : 'auto'} />}
+        {b.type === 'video' && b.videoUrl && <Film key={b.videoUrl} url={b.videoUrl} still={still} />}
         {(b.type === 'image' || b.type === 'video' || b.type === 'world') && <i className="s-dim" />}
         {b.pattern !== 'none' && <i className={`s-pattern s-p-${b.pattern}`} />}
         {isParticles(effects.ambient) ? <Particles kind={effects.ambient} still={still} />

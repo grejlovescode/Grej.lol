@@ -16,7 +16,7 @@ Three migrations in `supabase/migrations` create everything: tables, functions, 
 | `reports` | Reports from visitors | Moderators, through `moderation_queue()` |
 | `moderators`, `reserved_usernames` | Lists you manage yourself | Nobody through the API |
 
-Uploads go to the public `media` bucket, in a folder named after the profile. Owners can write only to their own folder: 120 files of up to 30 MB each: images, video, audio and fonts. The app asks for less: 15 MB for images, 20 MB for a song, 3 MB for a font.
+Uploads go to the public `media` bucket, in a folder named after the profile. Owners can write only to their own folder: 120 files of up to 30 MB each: images, video, audio and fonts. The app asks for less: 15 MB for images, 10 MB for a video, 20 MB for a song, 3 MB for a font.
 
 ## Functions
 

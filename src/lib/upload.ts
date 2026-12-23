@@ -2,7 +2,7 @@ import { fail, ok, type Result } from './result';
 import { browserClient } from './supabase/browser';
 
 const MB = 1024 * 1024;
-const MAX_MB: Record<MediaKind, number> = { image: 15, cursor: 15, video: 30, audio: 20, font: 3 };
+export const MAX_MB: Record<MediaKind, number> = { image: 15, cursor: 15, video: 10, audio: 20, font: 3 };
 const MAX_SIDE = 2000;
 const EXT: Record<string, string> = {
   'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm',
@@ -13,11 +13,11 @@ const EXT: Record<string, string> = {
 const ALIAS: Record<string, string> = { 'audio/x-m4a': 'audio/mp4', 'audio/m4a': 'audio/mp4', 'audio/mp3': 'audio/mpeg', 'audio/x-wav': 'audio/wav', 'audio/wave': 'audio/wav' };
 
 const images = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
-export const ACCEPT = { image: images, cursor: images, video: 'video/mp4,video/webm', audio: '.mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav', font: '.woff2,.woff,.ttf,.otf' } as const;
+export const ACCEPT = { image: images, cursor: images, video: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov', audio: '.mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav', font: '.woff2,.woff,.ttf,.otf' } as const;
 export type MediaKind = keyof typeof ACCEPT;
 const WRONG: Record<MediaKind, string> = {
   image: 'Use a PNG, JPG, WebP, AVIF or GIF image.', cursor: 'Use a PNG, JPG, WebP, AVIF or GIF image.',
-  video: 'Use an MP4 or WebM video.', audio: 'Use an MP3, M4A, OGG or WAV file.', font: 'Use a WOFF2, WOFF, TTF or OTF font.',
+  video: 'Use an MP4, MOV or WebM video.', audio: 'Use an MP3, M4A, OGG or WAV file.', font: 'Use a WOFF2, WOFF, TTF or OTF font.',
 };
 
 /** Shrinks and re-encodes pictures before they leave the device. This also drops location data. */
@@ -42,11 +42,42 @@ async function fontType(file: File): Promise<string> {
   return { wOF2: 'font/woff2', wOFF: 'font/woff', OTTO: 'font/otf', true: 'font/ttf', '\0\u0001\0\0': 'font/ttf' }[start] ?? '';
 }
 
+/** A .mov from a phone is an MP4 under another name, so go by how the file starts. */
+async function videoType(file: File): Promise<string> {
+  const start = new TextDecoder('latin1').decode(await file.slice(0, 8).arrayBuffer());
+  return start.startsWith('\u001aE\u00df\u00a3') ? 'video/webm' : start.endsWith('ftyp') ? 'video/mp4' : '';
+}
+
+/** Phones like to record HEVC, which many browsers show as nothing at all. The name of the format follows "stsd". */
+async function isHevc(file: File): Promise<boolean> {
+  return /stsd[^]{12}(hvc1|hev1|dvh1|dvhe)/.test(new TextDecoder('latin1').decode(await file.arrayBuffer()));
+}
+
+/** Whether this browser finds a picture in it. */
+function plays(file: File): Promise<boolean> {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  return new Promise<boolean>((done) => {
+    const timer = setTimeout(() => done(false), 10_000);
+    video.onloadeddata = () => { clearTimeout(timer); done(video.videoWidth > 0); };
+    video.onerror = () => { clearTimeout(timer); done(false); };
+    video.muted = true;
+    video.preload = 'auto';
+    video.src = url;
+  }).finally(() => { video.removeAttribute('src'); URL.revokeObjectURL(url); });
+}
+
 export async function uploadMedia(file: File, profileId: string, kind: MediaKind): Promise<Result<string>> {
-  const type = kind === 'font' ? await fontType(file) : (ALIAS[file.type] ?? file.type);
+  const type = kind === 'font' ? await fontType(file) : kind === 'video' ? await videoType(file) : (ALIAS[file.type] ?? file.type);
   const family = kind === 'cursor' ? 'image' : kind;
   if (!(type in EXT) || !type.startsWith(`${family}/`)) return fail(WRONG[kind]);
-  let body: Blob = file;
+  if (kind === 'video') {
+    if (file.size > MAX_MB.video * MB) return fail(`That video is over ${MAX_MB.video} MB. Cut it to a few seconds, or save it in 720p.`);
+    if (await isHevc(file)) return fail('That video is in HEVC, which many browsers cannot show. Save it as H.264 and try again. On an iPhone, pick Most Compatible under Settings, Camera, Formats before you record.');
+    if (!(await plays(file))) return fail('That video could not be played. Try saving it again as an MP4.');
+  }
+  // Storage goes by the type the file itself carries, so give it the one found above.
+  let body: Blob = file.type === type ? file : new Blob([file], { type });
   if (family === 'image') {
     try {
       body = await compress(file, kind === 'cursor' ? 48 : MAX_SIDE);

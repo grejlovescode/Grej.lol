@@ -141,3 +141,36 @@ test('visitors can take a design, never what is on it, and only if the owner all
   await expect(page.getByRole('link', { name: 'Report' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Make one like this' })).toHaveCount(0);
 });
+
+test('a video plays behind the page, and one that would fail for others is refused', async ({ page, browser }) => {
+  const who = await member('film');
+  await login(page, who);
+  await page.goto('/editor');
+  await panel(page, 'Background');
+  const settings = page.locator('[data-settings]');
+  await settings.getByText('Video', { exact: true }).click();
+  const field = settings.getByLabel('Video', { exact: true }).and(page.locator('input[type=file]'));
+  const clip = readFileSync('tests/e2e/clip.webm');
+  const phone = Buffer.concat([Buffer.from('\0\0\0\u0014ftypqt  '), Buffer.from('stsd'), Buffer.alloc(12), Buffer.from('hvc1')]);
+  for (const [name, buffer, says] of [
+    ['page.mp4', Buffer.from('<script>alert(1)</script>'), 'Use an MP4, MOV or WebM video.'],
+    ['long.webm', Buffer.concat([clip, Buffer.alloc(10 * 1024 * 1024)]), 'That video is over 10 MB.'],
+    ['IMG_1.MOV', phone, 'That video is in HEVC'],
+    ['cut.webm', clip.subarray(0, 60), 'That video could not be played.'],
+  ] as const) {
+    await field.setInputFiles({ name, mimeType: 'video/mp4', buffer });
+    await expect(settings.getByRole('alert')).toContainText(says, { timeout: 15_000 });
+  }
+  await field.setInputFiles({ name: 'loop.mov', mimeType: 'video/quicktime', buffer: clip });
+  await expect(settings.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('[data-canvas] .s-back video')).toHaveAttribute('src', /\.webm$/);
+  await publish(page);
+
+  for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]] as const) {
+    const visitor = await (await browser.newContext({ reducedMotion })).newPage();
+    await visitor.goto(`/${who.username}`);
+    const film = visitor.locator('.s-back video');
+    await expect.poll(() => film.evaluate((v: HTMLVideoElement) => (v.readyState > 1 && v.muted ? !v.paused : null))).toBe(moves);
+    await visitor.context().close();
+  }
+});
