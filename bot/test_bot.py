@@ -1,6 +1,9 @@
 """python -m unittest, from this folder. Discord itself is not contacted."""
 
+import os
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace as Fake
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -45,6 +48,89 @@ class Shape(unittest.TestCase):
     def test_plain_game_and_invisible(self):
         got = bot.presence(member({"type": 0, "name": "Chess", "created_at": 1}, status=discord.Status.invisible))
         self.assertEqual((got["discord_status"], got["activities"][0]["name"]), ("offline", "Chess"))
+
+
+class Status(unittest.IsolatedAsyncioTestCase):
+    def said(self, *people):
+        return [a.name for a in bot.lines(list(people), "example.com")]
+
+    def test_counts_only_people_who_share(self):
+        said = self.said(member(GAME), member(SONG), member(GAME, SONG, roles=("Mod",)))
+        self.assertIn("2 live pages", said)
+        self.assertIn("1 song on repeat", said)
+        self.assertIn("along with 1 player", said)
+        self.assertNotIn("Hades", " ".join(said))
+
+    def test_no_empty_numbers(self):
+        for people in ((), (member(status=discord.Status.offline),)):
+            self.assertFalse([s for s in self.said(*people) if any(c.isdigit() for c in s)])
+
+    def test_fits_discord(self):
+        self.assertTrue(all(len(s) <= 128 for s in self.said(member(GAME, SONG))))
+        self.assertGreaterEqual(bot.CHANGE_EVERY, 15)
+
+    async def test_line_and_dot_change(self):
+        app = bot.Bot(1, "https://example.com", 0)
+        app.is_ready, app.change_presence = lambda: True, AsyncMock()
+        app.get_guild = lambda _: Fake(members=[member(GAME)])
+        for _ in range(4):
+            await app.change_status()
+        calls = [c.kwargs for c in app.change_presence.await_args_list]
+        self.assertEqual([str(c["status"]) for c in calls], ["online", "idle", "dnd", "online"])
+        self.assertEqual(len({c["activity"].name for c in calls}), 4)
+
+    async def test_quiet_while_disconnected(self):
+        app = bot.Bot(1, "https://example.com", 0)
+        app.is_ready, app.change_presence = lambda: False, AsyncMock()
+        app.get_guild = lambda _: Fake(members=[])
+        await app.change_status()
+        app.change_presence.assert_not_awaited()
+
+
+class Ready(unittest.IsolatedAsyncioTestCase):
+    def app(self, guild_id, *ids):
+        app = bot.Bot(guild_id, "https://example.com", 0)
+        servers = [Fake(id=i) for i in ids]
+        app._connection._guilds = {g.id: g for g in servers}
+        return app, servers
+
+    def test_finds_the_only_server(self):
+        app, (server,) = self.app(None, 5)
+        self.assertIs(app.home(), server)
+        self.assertEqual(app.guild_id, 5)
+
+    def test_does_not_guess(self):
+        self.assertIsNone(self.app(None)[0].home())
+        self.assertIsNone(self.app(None, 5, 6)[0].home())
+        self.assertIsNone(self.app(7, 5)[0].home())
+
+    async def test_moves_in_once_added(self):
+        app, _ = self.app(None)
+        app.move_in = AsyncMock()
+        await app.on_ready()
+        app.move_in.assert_not_awaited()
+        server = Fake(id=5)
+        app._connection._guilds[5] = server
+        await app.on_guild_join(server)
+        app._connection._guilds[6] = Fake(id=6)
+        await app.on_guild_join(app._connection._guilds[6])
+        app.move_in.assert_awaited_once_with(server)
+
+    async def test_command_registers_again_after_reconnecting(self):
+        app, _ = self.app(5)
+        app.tree.sync = AsyncMock()
+        server = Fake(id=5, roles=[Fake(name=bot.ROLE)], member_count=1)
+        await app.move_in(server)
+        await app.move_in(server)
+        self.assertEqual([c.name for c in app.tree.get_commands(guild=server)], ["share"])
+
+    def test_settings_file(self):
+        with TemporaryDirectory() as folder, patch.dict("os.environ", {"PORT": "9000"}, clear=True):
+            file = Path(folder, ".env")
+            file.write_text("# note=1\nDISCORD_TOKEN='a=b'\nPORT=8080\n\nGUILD_ID=\n")
+            bot.read_settings(file)
+            bot.read_settings(Path(folder, "none"))
+            self.assertEqual(dict(os.environ), {"DISCORD_TOKEN": "a=b", "PORT": "9000", "GUILD_ID": ""})
 
 
 class Http(unittest.IsolatedAsyncioTestCase):

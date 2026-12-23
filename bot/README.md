@@ -13,9 +13,10 @@ Shows on someone's page what they are doing on Discord, through your own server 
    python -m venv .venv && . .venv/bin/activate
    pip install -r requirements.txt
    cp .env.example .env   # fill it in
-   set -a; . ./.env; set +a
    python bot.py
    ```
+
+   Settings come from the host or from `.env` next to `bot.py`; the host wins. `GUILD_ID` can stay empty while the bot is in one server only.
 
    Or with Docker: `docker build -t grej-bot . && docker run --env-file .env -p 8080:8080 grej-bot`
 4. Put it behind HTTPS, on an address such as `https://bot.example.com`. `/health` answers `{"ok": true}` when it is connected.
@@ -34,6 +35,10 @@ Press **Connect Discord** in the editor and say yes. The bot adds them to the se
 Behind the button: the site's server passes Discord's answer to the bot once, at `POST /v1/connect`. The bot asks Discord whose it is, refuses anything not given to this application, adds that person and forgets it.
 
 Discord reviews bots that use these intents once they grow large. Its current limits are in the developer portal.
+
+## The bot's own status
+
+Every 20 seconds it says something else and its dot changes: online, idle, do not disturb. The numbers in it are real and count only people who share. To change the words, edit `lines` in `bot.py`; to change the pace, `CHANGE_EVERY`. Discord refuses more than five changes in 20 seconds.
 
 ## Test
 
