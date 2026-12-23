@@ -38,6 +38,8 @@ export async function GET(request: NextRequest) {
   else if (code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     done = !error;
+    // Saves the login again without Discord's own tokens, which would otherwise sit in the cookie.
+    if (data.session?.provider_token) await supabase.auth.setSession(data.session);
     if (done && discord && ownBot && !(await joinBot(data.session?.provider_token))) redirect('/editor?discord=alone');
   }
   redirect(done ? next : discord ? '/editor?discord=failed' : '/login?link=expired');

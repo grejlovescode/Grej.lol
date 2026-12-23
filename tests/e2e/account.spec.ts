@@ -97,3 +97,37 @@ test('private pages send strangers to the login and back again', async ({ page }
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page).toHaveURL(/\/dashboard\/settings$/);
 });
+
+test('guessing passwords is stopped, without locking out anyone else', async ({ browser }) => {
+  const who = await member('guessed');
+  const from = async (ip: string) => {
+    const page = await (await browser.newContext({ extraHTTPHeaders: { 'x-real-ip': ip } })).newPage();
+    await page.goto('/login');
+    return async (password: string) => {
+      await page.getByLabel('Email', { exact: true }).fill(who.email);
+      await page.getByLabel('Password').fill(password);
+      const answered = page.waitForResponse((r) => r.request().method() === 'POST');
+      await page.getByRole('button', { name: 'Log in' }).click();
+      await answered;
+      return page;
+    };
+  };
+  const guess = await from(`203.0.113.${1 + Math.floor(Math.random() * 250)}`);
+  for (let i = 0; i < 10; i += 1) await guess(`wrong guess ${i}`);
+  // Even the right one is refused now, so a guesser learns nothing.
+  await expect((await guess(PASSWORD)).getByText('Too many attempts.')).toBeVisible();
+  await expect(await (await from('198.51.100.7'))(PASSWORD)).toHaveURL(/\/(dashboard|editor)/);
+});
+
+test('changing the password needs the current one', async ({ page }) => {
+  await login(page, await member('newpass'));
+  await page.goto('/dashboard/settings');
+  await page.getByLabel('Current password').fill('not the current one');
+  await page.getByLabel('New password').fill('another long password');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('That is not your current password.')).toBeVisible();
+  await page.getByLabel('Current password').fill(PASSWORD);
+  await page.getByLabel('New password').fill('another long password');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Your password is changed.')).toBeVisible();
+});

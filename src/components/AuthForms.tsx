@@ -48,7 +48,7 @@ export function RegisterForm({ username, host }: { username: string; host: strin
       {state && !state.ok && <Note tone="error">{state.error}</Note>}
       <input type="hidden" name="username" value={username} />
       <TextField label="Email" name="email" type="email" autoComplete="email" required hint="Only used for your account. It never appears on your site." />
-      <TextField label="Password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required hint="At least 8 characters." />
+      <TextField label="Password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} required hint="At least 10 characters." />
       <Button type="submit" look="primary" size="lg" busy={busy} className="mt-2 w-full">{busy ? 'Creating account' : 'Create account'}</Button>
       <p className="text-[15px] text-smoke">Already have an account? <Link className={inline} href="/login">Log in</Link></p>
     </form>
@@ -76,7 +76,7 @@ export function ResetForm() {
       <h1 className="display mb-3 text-[clamp(38px,4.2vw,60px)]">Choose a new password</h1>
       {state && !state.ok && <Note tone="error">{state.error}</Note>}
       <input type="hidden" name="then" value="dashboard" />
-      <TextField label="New password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required hint="At least 8 characters." />
+      <TextField label="New password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} required hint="At least 10 characters." />
       <Button type="submit" look="primary" size="lg" busy={busy} className="mt-2 w-full">{busy ? 'Saving' : 'Save password'}</Button>
     </form>
   );

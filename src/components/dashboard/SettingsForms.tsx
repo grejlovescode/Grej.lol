@@ -58,7 +58,8 @@ export function PasswordForm() {
   const [state, action, busy] = useActionState(setPassword, null);
   return (
     <form action={action} className="grid gap-4">
-      <TextField label="New password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required hint="At least 8 characters." />
+      <TextField label="Current password" name="current" type="password" autoComplete="current-password" maxLength={72} required />
+      <TextField label="New password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} required hint="At least 10 characters." />
       <Outcome state={state} done="Your password is changed." />
       <Button type="submit" className="justify-self-start" busy={busy}>Change password</Button>
     </form>

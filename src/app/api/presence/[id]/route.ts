@@ -1,5 +1,6 @@
 import { askBot } from '@/lib/bot';
 import { ownBot } from '@/lib/env';
+import { allow, clientIp } from '@/lib/rate-limit';
 
 const FRESH = 5_000;
 type Answer = Awaited<ReturnType<typeof askBot>>;
@@ -7,9 +8,11 @@ type Answer = Awaited<ReturnType<typeof askBot>>;
 const recent = new Map<string, { at: number; answer: Promise<Answer> }>();
 
 /** What someone is doing on Discord, passed on from our own bot. */
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!ownBot || !/^\d{15,20}$/.test(id)) return Response.json({ success: false }, { status: 404 });
+  // A page asks four times a minute. This leaves room for many tabs and shared connections.
+  if (!allow(`presence:${clientIp(request.headers)}`, 240, 60_000)) return Response.json({ success: false }, { status: 429 });
   let known = recent.get(id);
   if (!known || Date.now() - known.at > FRESH) {
     if (recent.size > 1000) recent.clear();
