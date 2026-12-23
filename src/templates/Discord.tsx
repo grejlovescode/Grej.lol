@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useState } from 'react';
 import { z } from 'zod';
-import { discordInvite, ownBot, presenceUrl } from '@/lib/env';
+import { discordInvite, ownBot, presencePath } from '@/lib/env';
 import { StillContext } from './shared';
 
 const text = z.string().nullish();
@@ -79,7 +79,7 @@ export function DiscordStatus({ id, full, editing }: { id: string; full: boolean
     const stop = new AbortController();
     const load = async () => {
       if (document.hidden) return;
-      const presence = await fetch(`${presenceUrl}/v1/users/${id}`, { signal: stop.signal })
+      const presence = await fetch(`${presencePath}/${id}`, { signal: stop.signal })
         .then(async (r) => answer.safeParse(await r.json()).data?.data ?? null).catch(() => null);
       if (!stop.signal.aborted) setFound({ id, presence });
     };

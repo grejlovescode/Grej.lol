@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const dev = process.env.NODE_ENV !== 'production';
 
-const presence = new URL(process.env.NEXT_PUBLIC_PRESENCE_URL || 'https://api.lanyard.rest').origin;
+const presence = process.env.NEXT_PUBLIC_PRESENCE_URL ? '' : 'https://api.lanyard.rest';
 
 const csp = [
   "default-src 'self'",
@@ -14,7 +14,7 @@ const csp = [
   "img-src 'self' https: http: data: blob:",
   "media-src 'self' https: http: blob:",
   `font-src 'self' ${supabase}`,
-  // Lanyard or our own bot: live Discord status, only on pages whose owner turned it on.
+  // Lanyard: live Discord status, only on pages whose owner turned it on. Our own bot is asked by the server.
   `connect-src 'self' ${presence} ${supabase} ${dev ? 'ws:' : ''}`,
   'frame-src https://open.spotify.com https://w.soundcloud.com https://embed.music.apple.com https://www.youtube-nocookie.com https://player.vimeo.com',
   "object-src 'none'",

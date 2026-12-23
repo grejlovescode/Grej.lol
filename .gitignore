@@ -15,3 +15,4 @@ playwright-report/
 __pycache__/
 bot/.venv/
 bot/.env
+bot/*.pem

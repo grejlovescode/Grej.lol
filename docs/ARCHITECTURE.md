@@ -76,7 +76,7 @@ The player reads the bass with Web Audio and writes it into `--beat`. That needs
 
 ## Discord status
 
-The visitor's browser asks `api.lanyard.rest`, or your own bot if `NEXT_PUBLIC_PRESENCE_URL` is set (see [bot/README.md](../bot/README.md)), for the owner's status every 15 seconds, only on pages where the owner turned it on. That service sees the visitor's IP address, as any website would. The owner has to join its Discord server first. If it does not answer, the card shows nothing. Activity pictures come from Discord's and Spotify's own image servers.
+The visitor's browser asks `api.lanyard.rest` for the owner's status every 15 seconds, only on pages where the owner turned it on. That service sees the visitor's IP address, as any website would. If `NEXT_PUBLIC_PRESENCE_URL` is set, this site asks your own bot instead (see [bot/README.md](../bot/README.md)) and the visitor's browser only talks to this site. The owner has to join its Discord server first. If it does not answer, the card shows nothing. Activity pictures come from Discord's and Spotify's own image servers.
 
 Connecting Discord proves which account is yours and fills in the ID and avatar. It cannot read activity: Discord only gives that to bots, which is why Lanyard or your own bot is still needed. With your own bot, the same yes also adds them to your server, so one button does it all. The button appears once the Supabase project has Discord login set up.
 

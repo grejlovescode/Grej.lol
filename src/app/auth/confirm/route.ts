@@ -1,7 +1,8 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import type { NextRequest } from 'next/server';
-import { ownBot, presenceUrl } from '@/lib/env';
+import { askBot } from '@/lib/bot';
+import { ownBot } from '@/lib/env';
 import { safeNext } from '@/lib/safe-next';
 import { userClient } from '@/lib/supabase/server';
 
@@ -11,7 +12,7 @@ const TYPES: EmailOtpType[] = ['email', 'signup', 'recovery', 'email_change', 'm
 async function joinBot(token: string | null | undefined): Promise<boolean> {
   if (!token) return false;
   try {
-    return (await fetch(`${presenceUrl}/v1/connect`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(12_000), cache: 'no-store' })).ok;
+    return (await askBot('/v1/connect', token)).status === 200;
   } catch {
     return false;
   }

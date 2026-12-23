@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
+import ssl
 import sys
 from datetime import datetime
 from itertools import count
@@ -125,7 +126,7 @@ class Bot(discord.Client):
     async def setup_hook(self) -> None:
         self.runner = web.AppRunner(self.pages(), access_log=None)  # no log of who looked at whom
         await self.runner.setup()
-        await web.TCPSite(self.runner, "0.0.0.0", self.port).start()
+        await web.TCPSite(self.runner, "0.0.0.0", self.port, ssl_context=certificate(Path(__file__).parent)).start()
         log.info("Answering on port %s", self.port)
         self.change_status.start()
 
@@ -285,6 +286,16 @@ def _refuse(status: int, code: str) -> web.Response:
     return web.json_response({"success": False, "error": {"code": code}}, status=status)
 
 
+def certificate(folder: Path) -> ssl.SSLContext | None:
+    """HTTPS without a proxy, if cert.pem and key.pem are in this folder."""
+    cert, key = folder / "cert.pem", folder / "key.pem"
+    if not cert.is_file() or not key.is_file():
+        return None
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.load_cert_chain(cert, key)
+    return context
+
+
 def read_settings(file: Path) -> None:
     """Settings from a .env file. Anything the host has set itself wins."""
     if file.is_file():
@@ -302,7 +313,7 @@ def main() -> None:
         sys.exit("Set DISCORD_TOKEN and SITE_ORIGIN. See .env.example.")
     discord.utils.setup_logging()
     try:
-        Bot(int(guild) if guild else None, origin, int(os.environ.get("PORT", "8080"))).run(token, log_handler=None)
+        Bot(int(guild) if guild else None, origin, int(os.environ.get("PORT") or os.environ.get("SERVER_PORT") or 8080)).run(token, log_handler=None)
     except discord.LoginFailure:
         sys.exit("Discord did not accept the token.")
     except discord.PrivilegedIntentsRequired:

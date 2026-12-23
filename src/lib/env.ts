@@ -9,6 +9,8 @@ export const isConfigured = Boolean(url && key);
 /** Where live Discord activity comes from: Lanyard, or the bot in /bot, which answers in the same way. */
 export const presenceUrl = (process.env.NEXT_PUBLIC_PRESENCE_URL || 'https://api.lanyard.rest').replace(/\/$/, '');
 export const ownBot = Boolean(process.env.NEXT_PUBLIC_PRESENCE_URL);
+/** Where a browser asks. Our own bot is asked by this server, see lib/bot.ts. */
+export const presencePath = ownBot ? '/api/presence' : `${presenceUrl}/v1/users`;
 /** The server people join, so that the bot can see them. */
 export const discordInvite = process.env.NEXT_PUBLIC_DISCORD_INVITE || 'https://discord.gg/lanyard';
 

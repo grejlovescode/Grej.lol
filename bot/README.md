@@ -18,13 +18,21 @@ Shows on someone's page what they are doing on Discord, through your own server 
 
    Settings come from the host or from `.env` next to `bot.py`; the host wins. `GUILD_ID` can stay empty while the bot is in one server only.
 
-   Or with Docker: `docker build -t grej-bot . && docker run --env-file .env -p 8080:8080 grej-bot`
-4. Put it behind HTTPS, on an address such as `https://bot.example.com`. `/health` answers `{"ok": true}` when it is connected.
+   Or with Docker: `docker build -t grej-bot . && docker run --env-file .env -e PORT=8080 -p 8080:8080 grej-bot`
+4. Give it HTTPS. Either put it behind a proxy with a domain, such as `https://bot.example.com`, or let it use its own certificate, which works on any address and port:
+
+   ```bash
+   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+     -keyout key.pem -out cert.pem -subj /CN=grej-bot -addext subjectAltName=DNS:host.example.com
+   ```
+
+   Keep both files next to `bot.py`. `key.pem` is private. `/health` answers `{"ok": true}` when the bot is connected.
 5. For the **Connect Discord** button, set up Discord login in Supabase with *this same application*: under **OAuth2**, add the callback address that Supabase shows in **Authentication → Providers → Discord**, enter the client ID and secret there, and turn on **Allow manual linking**.
-6. Give the site these two settings and build it again:
+6. Give the site these settings and build it again. `BOT_CERT` is only for a bot with its own certificate: the text of `cert.pem` on one line, without its first and last line.
 
    ```
    NEXT_PUBLIC_PRESENCE_URL=https://bot.example.com
+   BOT_CERT=MIIB...
    NEXT_PUBLIC_DISCORD_INVITE=https://discord.gg/your-invite
    ```
 
