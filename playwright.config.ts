@@ -5,7 +5,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 90_000,
   expect: { timeout: 10_000 },
-  workers: 4,
+  // The 3D pages are drawn without a graphics chip here. GitHub's machine is too slow for four at a time.
+  workers: process.env.CI ? 2 : 4,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',

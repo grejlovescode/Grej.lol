@@ -24,7 +24,7 @@ const NOT_IN_STILLS = /^(Entrance|Links on hover|Style|Visitors click to enter|L
 
 for (const template of TEMPLATE_SLUGS) {
   test(`every design control changes what ${template} looks like`, async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(process.env.CI ? 600_000 : 400_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const who = await member('dials', template);
     await login(page, who);
