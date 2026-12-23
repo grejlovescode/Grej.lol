@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useState } from 'react';
 import { z } from 'zod';
+import { discordInvite, ownBot, presenceUrl } from '@/lib/env';
 import { StillContext } from './shared';
 
 const text = z.string().nullish();
@@ -67,8 +68,8 @@ function Time({ start, end }: Pick<Now, 'start' | 'end'>) {
 const hide = (e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.hidden = true; };
 
 /**
- * Live Discord status from lanyard.rest, a free public service. It only knows people
- * who joined its Discord server. If it does not answer, visitors see nothing at all.
+ * Live Discord status, from our own bot or from lanyard.rest, a free public service. Either
+ * only knows people who joined its Discord server. If it does not answer, visitors see nothing at all.
  */
 export function DiscordStatus({ id, full, editing }: { id: string; full: boolean; editing: boolean }) {
   const still = useContext(StillContext);
@@ -78,7 +79,7 @@ export function DiscordStatus({ id, full, editing }: { id: string; full: boolean
     const stop = new AbortController();
     const load = async () => {
       if (document.hidden) return;
-      const presence = await fetch(`https://api.lanyard.rest/v1/users/${id}`, { signal: stop.signal })
+      const presence = await fetch(`${presenceUrl}/v1/users/${id}`, { signal: stop.signal })
         .then(async (r) => answer.safeParse(await r.json()).data?.data ?? null).catch(() => null);
       if (!stop.signal.aborted) setFound({ id, presence });
     };
@@ -89,7 +90,7 @@ export function DiscordStatus({ id, full, editing }: { id: string; full: boolean
 
   if (found?.id !== id) return null;
   const { presence: p } = found;
-  if (!p) return editing ? <p className="s-hint">Discord status is not available. Join discord.gg/lanyard first, then reload.</p> : null;
+  if (!p) return editing ? <p className="s-hint">Discord status is not available. Join {discordInvite.replace('https://', '')} first{ownBot && ', type /share there'}, then reload.</p> : null;
   const now = happening(p);
   const user = p.discord_user;
   const said = p.activities.find((a) => a.type === 4)?.state;

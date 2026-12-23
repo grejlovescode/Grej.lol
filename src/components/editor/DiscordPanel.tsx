@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { siteUrl, supabaseEnv } from '@/lib/env';
+import { discordInvite, ownBot, siteUrl, supabaseEnv } from '@/lib/env';
 import { browserClient } from '@/lib/supabase/browser';
 import { Button } from '../ui/Button';
 import { Choice, Note, TextField } from '../ui/fields';
@@ -89,7 +89,7 @@ export function DiscordPanel({ outcome, onSave, ...props }: PanelProps & { outco
       </Group>
       <Group title="Activity">
         <p className="text-sm text-smoke">
-          Discord only shares activity with bots on a server you are in. Join <a className="font-medium text-bone underline underline-offset-4" href="https://discord.gg/lanyard" target="_blank" rel="noopener noreferrer">discord.gg/lanyard</a> once: that free service passes yours on, and anyone can read it there.
+          Discord only shares activity with bots on a server you are in. Join <a className="font-medium text-bone underline underline-offset-4" href={discordInvite} target="_blank" rel="noopener noreferrer">{discordInvite.replace('https://', '')}</a> once{ownBot ? ' and type /share there. Our bot then passes yours on, and anyone who has your Discord ID can read it. /share show:False stops it.' : ': that free service passes yours on, and anyone can read it there.'}
         </p>
         {e.discordId && <Choice label="Show" columns={2} value={e.discordCard} options={{ full: 'Full activity', status: 'One line' }} onChange={(discordCard) => set({ discordCard })} />}
       </Group>

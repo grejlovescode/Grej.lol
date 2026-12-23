@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const dev = process.env.NODE_ENV !== 'production';
 
+const presence = new URL(process.env.NEXT_PUBLIC_PRESENCE_URL || 'https://api.lanyard.rest').origin;
+
 const csp = [
   "default-src 'self'",
   // Next.js inlines its bootstrap script. Nonces would force every page to be
@@ -12,8 +14,8 @@ const csp = [
   "img-src 'self' https: http: data: blob:",
   "media-src 'self' https: http: blob:",
   `font-src 'self' ${supabase}`,
-  // lanyard.rest: live Discord status, only on pages whose owner turned it on.
-  `connect-src 'self' https://api.lanyard.rest ${supabase} ${dev ? 'ws:' : ''}`,
+  // Lanyard or our own bot: live Discord status, only on pages whose owner turned it on.
+  `connect-src 'self' ${presence} ${supabase} ${dev ? 'ws:' : ''}`,
   'frame-src https://open.spotify.com https://w.soundcloud.com https://embed.music.apple.com https://www.youtube-nocookie.com https://player.vimeo.com',
   "object-src 'none'",
   "base-uri 'self'",

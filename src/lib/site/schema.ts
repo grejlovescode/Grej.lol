@@ -68,7 +68,7 @@ export const effectsSchema = z.object({
   name: z.enum(['none', 'glow', 'shimmer', 'typewriter']),
   /** 'typewriter' types each line of the bio in turn. */
   bio: z.enum(['none', 'typewriter']),
-  /** Shows live Discord status, through lanyard.rest. */
+  /** Shows live Discord status, through Lanyard or our own bot. */
   /** The full activity with art and time, or one line. */
   discordCard: z.enum(['full', 'status']),
   discordId: z.string().regex(/^(\d{17,20})?$/, 'A Discord user ID has 17 to 20 digits'),

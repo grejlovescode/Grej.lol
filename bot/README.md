@@ -1,0 +1,37 @@
+# The Discord bot
+
+Shows on someone's page what they are doing on Discord, through your own server instead of [Lanyard](https://github.com/Phineas/lanyard). It is optional: without it, the site keeps using Lanyard.
+
+## Set it up
+
+1. Make an application at [discord.com/developers](https://discord.com/developers/applications). Under **Bot**, turn on **Presence Intent** and **Server Members Intent**, and copy the token. The token is a password: it goes in the bot's settings and nowhere else.
+2. Under **OAuth2 → URL Generator**, pick the scopes `bot` and `applications.commands` and the permission **Manage Roles**. Open the link and add the bot to your server.
+3. Start it on a machine that stays on, with Python 3.10 or newer:
+
+   ```bash
+   cd bot
+   python -m venv .venv && . .venv/bin/activate
+   pip install -r requirements.txt
+   cp .env.example .env   # fill it in
+   set -a; . ./.env; set +a
+   python bot.py
+   ```
+
+   Or with Docker: `docker build -t grej-bot . && docker run --env-file .env -p 8080:8080 grej-bot`
+4. Put it behind HTTPS, on an address such as `https://bot.example.com`. `/health` answers `{"ok": true}` when it is connected.
+5. Give the site these two settings and build it again:
+
+   ```
+   NEXT_PUBLIC_PRESENCE_URL=https://bot.example.com
+   NEXT_PUBLIC_DISCORD_INVITE=https://discord.gg/your-invite
+   ```
+
+## For the people on your site
+
+Join the server and type `/share`. `/share show:False` hides everything again. While it is on, anyone who knows someone's Discord ID can ask the bot what they are doing. The bot keeps no history.
+
+Discord reviews bots that use these intents once they grow large. Its current limits are in the developer portal.
+
+## Test
+
+`python -m unittest`

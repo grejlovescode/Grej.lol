@@ -6,6 +6,12 @@ export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:30
 export const siteHost = siteUrl.replace(/^https?:\/\//, '');
 export const isConfigured = Boolean(url && key);
 
+/** Where live Discord activity comes from: Lanyard, or the bot in /bot, which answers in the same way. */
+export const presenceUrl = (process.env.NEXT_PUBLIC_PRESENCE_URL || 'https://api.lanyard.rest').replace(/\/$/, '');
+export const ownBot = Boolean(process.env.NEXT_PUBLIC_PRESENCE_URL);
+/** The server people join, so that the bot can see them. */
+export const discordInvite = process.env.NEXT_PUBLIC_DISCORD_INVITE || 'https://discord.gg/lanyard';
+
 export function supabaseEnv(): { url: string; key: string } {
   if (!url || !key) {
     throw new Error('Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then rebuild. See .env.example.');

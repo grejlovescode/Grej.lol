@@ -16,6 +16,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Test the Discord bot
+        working-directory: bot
+        run: pip install -r requirements.txt && python -m unittest
       - name: Start a local Supabase
         run: |
           npx supabase start -x studio,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta
