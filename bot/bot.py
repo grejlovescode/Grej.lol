@@ -5,8 +5,8 @@ them. This one sits in your server and answers one question over HTTP: what is t
 person doing right now? The answers have the same shape as Lanyard's, so the site can
 use either.
 
-Nobody is shown until they type /share in the server. That gives them a role, and the
-role is the only thing that is remembered. Activity itself is never written down.
+Nobody is shown until they press Connect Discord on the site or type /share in the
+server. That gives them a role, and the role is the only thing that is remembered. Activity itself is never written down.
 """
 
 from __future__ import annotations
@@ -18,11 +18,12 @@ from datetime import datetime
 from typing import Any
 
 import discord
-from aiohttp import web
+from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from discord import app_commands
 
 log = logging.getLogger("grej.bot")
 ROLE = "On my page"
+WHOSE = "https://discord.com/api/v10/oauth2/@me"
 
 
 def _ms(moment: datetime | None) -> int | None:
@@ -133,6 +134,30 @@ class Bot(discord.Client):
             return "Done. Your activity is hidden."
         return f"Done. Anyone with your Discord ID can now see your activity. Put this ID in the editor, under Discord: `{member.id}`"
 
+    async def owner(self, token: str) -> int | None:
+        """Whose token this is, if they gave it to this very application and allowed joining."""
+        async with ClientSession(timeout=ClientTimeout(total=8)) as session:
+            async with session.get(WHOSE, headers={"Authorization": f"Bearer {token}"}) as answer:
+                if answer.status != 200:
+                    return None
+                said = await answer.json()
+        if said["application"]["id"] != str(self.application_id) or "guilds.join" not in said["scopes"] or "user" not in said:
+            return None
+        return int(said["user"]["id"])
+
+    async def connect_member(self, user_id: int, token: str) -> None:
+        """Adds someone to the server with the role, or only the role if they are in it already."""
+        guild = self.get_guild(self.guild_id)
+        role = discord.utils.get(guild.roles, name=ROLE) if guild else None
+        if not guild or not role:
+            raise LookupError("no server or role")
+        member = guild.get_member(user_id)
+        if member:
+            await member.add_roles(role)
+            return
+        route = discord.http.Route("PUT", "/guilds/{guild_id}/members/{user_id}", guild_id=guild.id, user_id=user_id)
+        await self.http.request(route, json={"access_token": token, "roles": [str(role.id)]})
+
     # HTTP
 
     def find(self, user_id: int) -> discord.Member | None:
@@ -144,6 +169,7 @@ class Bot(discord.Client):
         app = web.Application(middlewares=[self._headers])
         app.router.add_get("/health", self._health)
         app.router.add_get(r"/v1/users/{id:\d{15,20}}", self._user)
+        app.router.add_post("/v1/connect", self._connect)
         return app
 
     @web.middleware
@@ -160,6 +186,23 @@ class Bot(discord.Client):
     async def _health(self, _: web.Request) -> web.Response:
         ready = self.is_ready() and self.get_guild(self.guild_id) is not None
         return web.json_response({"ok": ready}, status=200 if ready else 503)
+
+    async def _connect(self, request: web.Request) -> web.Response:
+        """Called by the site's server after someone said yes to Discord. The token is used once and forgotten."""
+        if not self.is_ready():
+            return _refuse(503, "not_ready")
+        kind, _, token = request.headers.get("Authorization", "").partition(" ")
+        if kind != "Bearer" or not token:
+            return _refuse(401, "no_token")
+        try:
+            user_id = await self.owner(token)
+            if user_id is None:
+                return _refuse(401, "bad_token")
+            await self.connect_member(user_id, token)
+        except (discord.HTTPException, ClientError, TimeoutError, LookupError) as error:
+            log.warning("Someone could not be connected: %s", type(error).__name__)
+            return _refuse(502, "discord_refused")
+        return web.json_response({"success": True})
 
     async def _user(self, request: web.Request) -> web.Response:
         if not self.is_ready():

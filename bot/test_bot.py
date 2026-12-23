@@ -2,9 +2,10 @@
 
 import unittest
 from types import SimpleNamespace as Fake
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
+from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from discord.activity import create_activity
 
@@ -69,6 +70,53 @@ class Http(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.ask(None, "/v1/users/abc"))[0], 404)
         self.assertEqual((await self.ask(member(), ready=False))[0], 503)
         self.assertEqual((await self.ask(None, "/health"))[1], {"ok": True})
+
+    async def test_connect(self):
+        async def ask(owner, headers={"Authorization": "Bearer abc"}):
+            app = bot.Bot(1, "https://example.com", 0)
+            app.is_ready = lambda: True
+            app.owner = AsyncMock(return_value=owner)
+            app.connect_member = AsyncMock()
+            async with TestClient(TestServer(app.pages())) as client:
+                return (await client.post("/v1/connect", headers=headers)).status, app.connect_member
+        status, joined = await ask(ID)
+        self.assertEqual(status, 200)
+        joined.assert_awaited_once_with(ID, "abc")
+        for owner, headers in ((None, {"Authorization": "Bearer abc"}), (ID, {})):
+            status, joined = await ask(owner, headers)
+            self.assertEqual(status, 401)
+            joined.assert_not_awaited()
+
+    async def test_only_our_own_tokens_count(self):
+        good = {"application": {"id": "7"}, "scopes": ["identify", "guilds.join"], "user": {"id": str(ID)}}
+        for said, code, expected in (
+            (good, 200, ID), ({}, 401, None), ({**good, "application": {"id": "8"}}, 200, None), ({**good, "scopes": ["identify"]}, 200, None),
+        ):
+            async def me(request, said=said, code=code):
+                self.assertEqual(request.headers["Authorization"], "Bearer abc")
+                return web.json_response(said, status=code)
+            fake = web.Application()
+            fake.router.add_get("/me", me)
+            async with TestServer(fake) as server:
+                app = bot.Bot(1, "https://example.com", 0)
+                app._connection.application_id = 7
+                with patch.object(bot, "WHOSE", str(server.make_url("/me"))):
+                    self.assertEqual(await app.owner("abc"), expected)
+
+    async def test_joining(self):
+        role = Fake(name=bot.ROLE, id=5)
+        there = Fake(add_roles=AsyncMock())
+        for found in (None, there):
+            app = bot.Bot(1, "https://example.com", 0)
+            app.http.request = AsyncMock()
+            app.get_guild = lambda _, found=found: Fake(id=1, roles=[role], get_member=lambda _: found)
+            await app.connect_member(ID, "abc")
+            if found:
+                there.add_roles.assert_awaited_once_with(role)
+                app.http.request.assert_not_awaited()
+            else:
+                self.assertTrue(app.http.request.await_args.args[0].url.endswith(f"/guilds/1/members/{ID}"))
+                self.assertEqual(app.http.request.await_args.kwargs["json"], {"access_token": "abc", "roles": ["5"]})
 
     async def test_share_command(self):
         app = bot.Bot(1, "https://example.com", 0)

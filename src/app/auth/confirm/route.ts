@@ -1,10 +1,21 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import type { NextRequest } from 'next/server';
+import { ownBot, presenceUrl } from '@/lib/env';
 import { safeNext } from '@/lib/safe-next';
 import { userClient } from '@/lib/supabase/server';
 
 const TYPES: EmailOtpType[] = ['email', 'signup', 'recovery', 'email_change', 'magiclink', 'invite'];
+
+/** Hands the one-time yes from Discord to our bot, which adds them to the server and starts showing their activity. */
+async function joinBot(token: string | null | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    return (await fetch(`${presenceUrl}/v1/connect`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(12_000), cache: 'no-store' })).ok;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Where every emailed link lands. Supports the templates in supabase/templates
@@ -23,6 +34,10 @@ export async function GET(request: NextRequest) {
 
   let done = false;
   if (token && type) done = !(await supabase.auth.verifyOtp({ type, token_hash: token })).error;
-  else if (code) done = !(await supabase.auth.exchangeCodeForSession(code)).error;
+  else if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    done = !error;
+    if (done && discord && ownBot && !(await joinBot(data.session?.provider_token))) redirect('/editor?discord=alone');
+  }
   redirect(done ? next : discord ? '/editor?discord=failed' : '/login?link=expired');
 }

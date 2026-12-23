@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { discordInvite, ownBot, siteUrl, supabaseEnv } from '@/lib/env';
 import { browserClient } from '@/lib/supabase/browser';
 import { Button } from '../ui/Button';
@@ -35,12 +35,23 @@ export function DiscordPanel({ outcome, onSave, ...props }: PanelProps & { outco
   const { effects: set, profile, theme: { effects: e } } = useParts(props);
   const [state, setState] = useState<State>('checking');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(outcome === 'failed' ? 'Discord was not connected. Nothing changed, so you can try again.' : null);
+  const [error, setError] = useState<string | null>(
+    outcome === 'failed' ? 'Discord was not connected. Nothing changed, so you can try again.'
+      : outcome === 'alone' ? 'Your account is connected, but our bot could not add you to the Discord server. Disconnect and connect again, or join it yourself and type /share.' : null,
+  );
   const linked = typeof state === 'object' ? state : null;
+
+  const show = useRef<(id: string) => void>(() => {});
+  useEffect(() => { show.current = (id) => { if (!e.discordId) set({ discordId: id }); }; });
 
   const look = useCallback(async () => {
     try {
       const { linked } = await linkedAccount();
+      // Fresh back from Discord: that yes was meant for this. Only once, so it can be cleared again.
+      if (linked && location.search === '?discord=linked') {
+        history.replaceState(null, '', '/editor');
+        show.current(linked.id);
+      }
       setState(linked ?? ((await discordIsOn()) ? 'ready' : 'off'));
     } catch {
       setState('off');
@@ -53,7 +64,7 @@ export function DiscordPanel({ outcome, onSave, ...props }: PanelProps & { outco
     setError(null);
     // The browser is about to leave this page.
     if (!(await onSave())) { setBusy(false); return; }
-    const { error: refused } = await browserClient().auth.linkIdentity({ provider: 'discord', options: { redirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent('/editor?discord=linked')}` } });
+    const { error: refused } = await browserClient().auth.linkIdentity({ provider: 'discord', options: { ...(ownBot && { scopes: 'guilds.join' }), redirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent('/editor?discord=linked')}` } });
     if (refused) { setBusy(false); setError('Discord could not be reached. Try again in a moment.'); }
   };
   const disconnect = async () => {
@@ -69,7 +80,12 @@ export function DiscordPanel({ outcome, onSave, ...props }: PanelProps & { outco
     <>
       <Group title="Account">
         {error && <Note tone="error">{error}</Note>}
-        {state === 'ready' && <Button look="primary" busy={busy} onClick={() => void connect()}>Connect Discord</Button>}
+        {state === 'ready' && (
+          <>
+            <Button look="primary" busy={busy} onClick={() => void connect()}>Connect Discord</Button>
+            {ownBot && <p className="text-sm text-smoke">Say yes on the next page and you are done. It adds you to our Discord server, because Discord only shares activity with bots on a server you are in.</p>}
+          </>
+        )}
         {linked && (
           <>
             <div className="flex items-center gap-3">
@@ -89,7 +105,7 @@ export function DiscordPanel({ outcome, onSave, ...props }: PanelProps & { outco
       </Group>
       <Group title="Activity">
         <p className="text-sm text-smoke">
-          Discord only shares activity with bots on a server you are in. Join <a className="font-medium text-bone underline underline-offset-4" href={discordInvite} target="_blank" rel="noopener noreferrer">{discordInvite.replace('https://', '')}</a> once{ownBot ? ' and type /share there. Our bot then passes yours on, and anyone who has your Discord ID can read it. /share show:False stops it.' : ': that free service passes yours on, and anyone can read it there.'}
+          {ownBot && (linked || state === 'ready') ? 'Not showing? Join ' : 'Discord only shares activity with bots on a server you are in. Join '}<a className="font-medium text-bone underline underline-offset-4" href={discordInvite} target="_blank" rel="noopener noreferrer">{discordInvite.replace('https://', '')}</a> once{ownBot ? ' and type /share there. Anyone who has your Discord ID can read what our bot passes on. To stop it, type /share show:False or leave the server.' : ': that free service passes yours on, and anyone can read it there.'}
         </p>
         {e.discordId && <Choice label="Show" columns={2} value={e.discordCard} options={{ full: 'Full activity', status: 'One line' }} onChange={(discordCard) => set({ discordCard })} />}
       </Group>

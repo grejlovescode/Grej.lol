@@ -236,8 +236,17 @@ test('connecting Discord fills in the ID and the avatar', async ({ page }) => {
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   expect(new URL(asked).searchParams.get('provider')).toBe('discord');
   expect(new URL(asked).searchParams.get('redirect_to')).toContain('/auth/confirm?next=');
+  // Coming back turns it on by itself, once. After that it is up to them.
+  const field = page.getByLabel('Discord user ID');
+  await expect(field).toHaveValue(id);
+  await expect(page).toHaveURL(/\/editor$/);
+  await field.fill('');
+  await panel(page, 'Badges');
+  await panel(page, 'Discord');
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(field).toHaveValue('');
   await page.getByRole('button', { name: 'Show my activity' }).click();
-  await expect(page.getByLabel('Discord user ID')).toHaveValue(id);
+  await expect(field).toHaveValue(id);
   await page.getByRole('button', { name: 'Use my Discord avatar' }).click();
   await expect(page.locator('[data-canvas] img.c-avatar')).toHaveAttribute('src', avatar);
   await saved(page);
