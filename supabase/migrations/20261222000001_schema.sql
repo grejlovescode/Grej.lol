@@ -105,7 +105,7 @@ create table public.profile_themes (
 create table public.social_links (
   id            uuid primary key default gen_random_uuid(),
   profile_id    uuid not null references public.profiles (id) on delete cascade,
-  platform      text not null check (platform in ('github','discord','instagram','x','youtube','linkedin','twitch','website','email')),
+  platform      text not null check (platform in ('github','discord','instagram','x','youtube','linkedin','twitch','tiktok','spotify','soundcloud','steam','roblox','telegram','snapchat','reddit','bluesky','kofi','website','email')),
   label         text not null default '' check (char_length(label) <= 60),
   url           text not null default '' check (url = '' or (url ~* '^(https?://|mailto:)' and char_length(url) <= 1000)),
   display_order int not null default 0,

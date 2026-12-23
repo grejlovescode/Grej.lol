@@ -26,7 +26,7 @@ export const visibleProjects = (site: SiteDoc) => site.projects.filter((p) => p.
 
 function isEmpty(section: Section, site: SiteDoc): boolean {
   switch (section.type) {
-    case 'text': return section.config.body.trim() === '' && section.config.title.trim() === '';
+    case 'text': return section.config.body.trim() === '';
     case 'links': return visibleLinks(site, false).length === 0;
     case 'projects': return visibleProjects(site).length === 0;
     case 'list': return !section.config.rows.some((r) => r.label || r.detail);

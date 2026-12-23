@@ -46,7 +46,7 @@ export function Questions({ host, username, displayName, answers }: { host: stri
     <div className="flex min-h-svh flex-col">
       <header className="wrap flex h-20 items-center justify-between gap-6">
         <Mark />
-        <p className="text-sm text-smoke tabular-nums">Question {step + 1} of {LAST + 1}</p>
+        <p className="text-sm text-smoke tabular-nums">Step {step + 1} of {LAST + 1}</p>
       </header>
       {/* The address fills in as you go: it is the thing being built. */}
       <div className="h-0.5 bg-ash" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={LAST + 1} aria-valuenow={step + 1}>

@@ -1,0 +1,15 @@
+name: Template proposal
+description: A new design for people's sites
+labels: [template]
+body:
+  - type: textarea
+    id: layout
+    attributes: { label: How is it laid out, description: What makes it a different layout, and not a new set of colors? }
+    validations: { required: true }
+  - type: textarea
+    id: who
+    attributes: { label: Who is it for }
+    validations: { required: true }
+  - type: textarea
+    id: sketch
+    attributes: { label: Sketch or references }
