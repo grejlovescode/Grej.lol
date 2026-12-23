@@ -90,7 +90,7 @@ export function DiscordStatus({ id, full, editing }: { id: string; full: boolean
 
   if (found?.id !== id) return null;
   const { presence: p } = found;
-  if (!p) return editing ? <p className="s-hint">Discord status is not available. Join {discordInvite.replace('https://', '')} first{ownBot && ', type /share there'}, then reload.</p> : null;
+  if (!p) return editing ? <p className="s-hint">Discord status is not available. {ownBot ? 'Press Show my activity under Discord, or join' : 'Join'} {discordInvite.replace('https://', '')} {ownBot ? 'and type /share.' : 'first, then reload.'}</p> : null;
   const now = happening(p);
   const user = p.discord_user;
   const said = p.activities.find((a) => a.type === 4)?.state;
