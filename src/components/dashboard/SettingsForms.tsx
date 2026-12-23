@@ -5,7 +5,7 @@ import { changeEmail, deleteAccount, setPassword } from '@/lib/actions/auth';
 import { changeUsername, updateDiscovery } from '@/lib/actions/site';
 import type { Result } from '@/lib/result';
 import { CATEGORIES, type Category } from '@/lib/site/options';
-import { NAME_NOTES, useUsername } from '../onboarding/UsernameField';
+import { NAME_NOTES, useUsername } from '../useUsername';
 import { Button } from '../ui/Button';
 import { Note, SelectField, Switch, TextField } from '../ui/fields';
 

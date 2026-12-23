@@ -2,21 +2,24 @@ import type { Metadata } from 'next';
 import { Footer, Header, REPO } from '@/components/Brand';
 import { Claim, NameProvider } from '@/components/landing/Claim';
 import { Hero } from '@/components/landing/Hero';
-import { Showcase } from '@/components/landing/Showcase';
 import { TryIt } from '@/components/landing/TryIt';
 import { ProfileCard } from '@/components/ProfileCard';
 import { ButtonLink, buttonClass } from '@/components/ui/Button';
+import { BADGES, BADGE_KEYS } from '@/lib/site/badges';
+import { BadgeIcon } from '@/templates/Badges';
 import { listSites, type Listing } from '@/lib/data/public';
 import { siteHost } from '@/lib/env';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 export const revalidate = 120;
 
-const STEPS = [
-  ['Claim your address', 'Pick a username. That is your link, for as long as you want it.'],
-  ['Answer five questions', 'Who you are, what you are making and how it should feel.'],
-  ['Pick from four templates', 'Chosen for your answers, already wearing your name.'],
-  ['Make it yours and publish', 'Change the words, colors, fonts and layout while you watch. Go live with one button.'],
+const PARTS = [
+  ['Background', 'Your own image or video, a gradient, or one of fourteen scenes. Blur it, darken it, let it snow.'],
+  ['Music', 'Upload a track and an enter screen, so it plays from the first click.'],
+  ['Name and bio', 'Eighteen fonts, glow, shimmer and a typewriter that goes through your bio line by line.'],
+  ['Links', 'Nineteen platforms, as icons or buttons, in your color or theirs. You see how often each one is clicked.'],
+  ['Discord status', 'Whether you are online, and what you are playing or listening to right now.'],
+  ['More cards', 'Projects, galleries, videos, lists and quotes under the main card, if one card is not enough.'],
 ];
 
 /** Featured sites first, then the newest. The front page must survive a database outage. */
@@ -41,7 +44,39 @@ export default async function Page() {
       <main>
         <Hero host={siteHost} />
 
-        <section className="wrap pt-28">
+        <section className="bg-coal py-20">
+          <div className="wrap">
+            <h2 className={title}>Go on, change something</h2>
+            <p className="mt-4 mb-10 max-w-[56ch] text-lg text-smoke">This is a real page and these are real controls. The person on it is invented.</p>
+            <TryIt />
+          </div>
+        </section>
+
+        <section className="wrap grid gap-x-16 gap-y-10 pt-32 lg:grid-cols-[1fr_1.8fr]">
+          <h2 className={`${title} max-w-[9ch] lg:sticky lg:top-16 lg:self-start`}>All of it is yours to change</h2>
+          <dl className="border-b border-ash">
+            {PARTS.map(([name, about]) => (
+              <div key={name} className="grid gap-x-10 gap-y-1.5 border-t border-ash py-6 sm:grid-cols-[1fr_2fr]">
+                <dt className="text-xl font-semibold">{name}</dt>
+                <dd className="max-w-[56ch] text-smoke">{about}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="wrap grid gap-x-16 gap-y-10 pt-32 lg:grid-cols-[1fr_1.8fr]">
+          <div><h2 className={`${title} max-w-[9ch]`}>Badges you cannot buy</h2></div>
+          <ul className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+            {BADGE_KEYS.map((b) => (
+              <li key={b} className="flex gap-4 text-sakura [&>svg]:size-8 [&>svg]:shrink-0">
+                <BadgeIcon badge={b} />
+                <div><h3 className="text-lg font-semibold text-bone">{BADGES[b].name}</h3><p className="text-smoke">{BADGES[b].how}</p></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="wrap pt-32">
           {sites.length > 0 ? (
             <>
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -58,38 +93,10 @@ export default async function Page() {
           )}
         </section>
 
-        <section className="wrap grid gap-x-16 gap-y-12 pt-36 lg:grid-cols-[1fr_1.5fr]">
-          <h2 className={`${title} max-w-[9ch] lg:sticky lg:top-16 lg:self-start`}>From nothing to live</h2>
-          <ol className="border-b border-ash">
-            {STEPS.map(([name, about]) => (
-              <li key={name} className="grid gap-x-10 gap-y-2 border-t border-ash py-7 sm:grid-cols-[1fr_1.1fr]">
-                <h3 className="text-xl font-semibold">{name}</h3>
-                <p className="text-smoke">{about}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="wrap pt-36">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <h2 className={title}>Four ways to be seen</h2>
-            <p className="max-w-[42ch] text-smoke">The people in these previews are invented. The templates are real, and so is every pixel you see.</p>
-          </div>
-          <Showcase />
-        </section>
-
-        <section className="mt-28 bg-coal py-24">
-          <div className="wrap">
-            <h2 className={title}>Go on, change something</h2>
-            <p className="mt-4 mb-12 max-w-[56ch] text-lg text-smoke">These controls work. The full editor adds your own backgrounds, music, cursors, sections and projects.</p>
-            <TryIt />
-          </div>
-        </section>
-
         <section className="wrap grid items-end gap-x-16 gap-y-10 pt-36 lg:grid-cols-2">
           <h2 className={title}>Open source, all the way down</h2>
           <div>
-            <p className="max-w-[54ch] text-lg text-smoke">Every line is on GitHub under the MIT license. Read it, change it, add a template, or run the whole thing on your own server.</p>
+            <p className="max-w-[54ch] text-lg text-smoke">Every line is on GitHub under the MIT license. Read it, change it, or run the whole thing on your own server.</p>
             <a href={REPO} className={buttonClass({ look: 'solid' }, 'mt-7')}>View the source</a>
           </div>
         </section>

@@ -1,18 +1,16 @@
 'use server';
 
-import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { getAccount, getAnswers, requireUser } from '../data/account';
-import { listTemplates } from '../data/public';
-import { answersSchema, starterSite } from '../onboarding';
+import { getAccount, requireUser } from '../data/account';
 import { dbError, fail, ok, type Result } from '../result';
+import { CATEGORY_KEYS } from '../site/options';
 import { siteSchema } from '../site/schema';
+import { starterSite } from '../site/starter';
 import type { SiteDoc } from '../site/types';
 import { userClient } from '../supabase/server';
 import { usernameSchema } from '../username';
-import { TEMPLATES, defaultTheme } from '@/templates/themes';
 
 export type NameStatus = 'available' | 'taken' | 'reserved' | 'invalid';
 
@@ -58,53 +56,24 @@ function refreshPublic(...usernames: string[]) {
   revalidatePath('/dashboard', 'layout');
 }
 
-const onboardingInput = z.object({
-  username: usernameSchema,
-  displayName: z.string().trim().min(1, 'Add a name for your site.').max(60),
-  answers: answersSchema,
-});
+const claimInput = z.object({ username: usernameSchema, displayName: z.string().trim().min(1, 'Add a name for your page.').max(60) });
 
-export async function finishQuestions(input: z.input<typeof onboardingInput>): Promise<Result> {
-  const parsed = onboardingInput.safeParse(input);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Check your answers.');
-  const { username, displayName, answers } = parsed.data;
+/** Takes the username, puts a first card on it and opens the editor. */
+export async function claim(_: unknown, form: FormData): Promise<Result> {
+  const parsed = claimInput.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Check your username.');
+  const { username, displayName } = parsed.data;
   const user = await requireUser();
   const supabase = await userClient();
-
-  const saved = await supabase.from('onboarding').upsert({ user_id: user.id, answers }, { onConflict: 'user_id' });
-  if (saved.error) return dbError(saved.error, 'finishQuestions');
-
-  const row = { username, display_name: displayName, category: answers.identity };
   const account = await getAccount();
+  if (account?.hasSite) redirect('/dashboard');
+  const row = { username, display_name: displayName };
   const { error } = account
     ? await supabase.from('profiles').update(row).eq('user_id', user.id)
     : await supabase.from('profiles').insert({ ...row, user_id: user.id });
-  if (error) return error.code === '23505' ? fail('Someone just took that username. Try another.', 'taken') : dbError(error, 'finishQuestions');
-  return ok(undefined);
-}
-
-/**
- * First time: builds a starter site from the onboarding answers.
- * Later: swaps the design and leaves every word, link and project alone.
- */
-export async function chooseTemplate(template: string, preset: string): Promise<Result> {
-  const chosen = (await listTemplates()).find((t) => t.slug === template);
-  if (!chosen) return fail('That template is not available.');
-  const presetId = TEMPLATES[chosen.slug].presets.find((p) => p.id === preset)?.id;
-  const account = await getAccount();
-  if (!account) redirect('/onboarding');
-
-  const doc: SiteDoc = account.hasSite
-    ? { ...account.site, template: chosen.slug, theme: defaultTheme(chosen.slug, presetId) }
-    : starterSite({ displayName: account.site.profile.displayName, answers: await getAnswers(), template: chosen.slug, preset: presetId, newId: randomUUID });
-  const saved = await saveSite(doc, account.revision);
+  if (error) return error.code === '23505' ? fail('Someone just took that username. Try another.', 'taken') : dbError(error, 'claim');
+  const saved = await saveSite(starterSite(displayName), account?.revision ?? 0);
   if (!saved.ok) return saved;
-
-  if (!account.hasSite) {
-    const user = await requireUser();
-    const supabase = await userClient();
-    await supabase.from('onboarding').update({ completed_at: new Date().toISOString() }).eq('user_id', user.id);
-  }
   redirect('/editor');
 }
 
@@ -121,7 +90,7 @@ export async function changeUsername(_: unknown, form: FormData): Promise<Result
   return ok(parsed.data);
 }
 
-const discoverySchema = z.object({ category: answersSchema.shape.identity, discoverable: z.boolean() });
+const discoverySchema = z.object({ category: z.enum(CATEGORY_KEYS), discoverable: z.boolean() });
 
 export async function updateDiscovery(_: unknown, form: FormData): Promise<Result> {
   const parsed = discoverySchema.safeParse({ category: form.get('category'), discoverable: form.get('discoverable') === 'on' });

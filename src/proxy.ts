@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isConfigured, supabaseEnv } from './lib/env';
 
-const PRIVATE = /^\/(dashboard|editor|preview|onboarding|moderation)(\/|$)/;
+const PRIVATE = /^\/(dashboard|editor|preview|claim|moderation)(\/|$)/;
 const SIGNED_OUT_ONLY = /^\/(login|register)$/;
 
 /** Refreshes the session cookie, and sends people to the right side of the login page. */
@@ -40,5 +40,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Public pages and people's sites never pass through here.
-  matcher: ['/dashboard/:path*', '/editor/:path*', '/preview', '/onboarding/:path*', '/moderation/:path*', '/login', '/register', '/reset-password'],
+  matcher: ['/dashboard/:path*', '/editor/:path*', '/preview', '/claim', '/moderation/:path*', '/login', '/register', '/reset-password'],
 };

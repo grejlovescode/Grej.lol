@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { SiteMeta } from '@/lib/site/badges';
 import type { Account } from '@/lib/data/account';
 import { SiteRenderer } from '@/templates/SiteRenderer';
 import { DEVICES, type Device } from '../SitePreview';
@@ -9,13 +10,13 @@ import { Button, ButtonLink } from '../ui/Button';
 import { Note } from '../ui/fields';
 import { Icon } from '../ui/icons';
 import { IconButton } from './controls';
-import { AppearancePanel, BackgroundPanel, ColorsPanel, EffectsPanel, LinksPanel, ProfilePanel, ProjectsPanel, SectionsPanel, TypographyPanel } from './panels';
+import { BackgroundPanel, BadgesPanel, ColorsPanel, DesignPanel, EffectsPanel, LinksPanel, MusicPanel, ProfilePanel, ProjectsPanel, SectionsPanel, TypographyPanel } from './panels';
 import { SettingsPanel } from './SettingsPanel';
 import { useEditor, type SaveState } from './useEditor';
 
 const PANELS = {
-  profile: 'Profile', appearance: 'Appearance', background: 'Background', typography: 'Typography', colors: 'Colors',
-  sections: 'Sections', links: 'Social links', projects: 'Projects', effects: 'Effects', settings: 'Settings',
+  profile: 'Profile', links: 'Links', design: 'Design', background: 'Background', typography: 'Text', colors: 'Colors',
+  effects: 'Effects', music: 'Music', badges: 'Badges', sections: 'Sections', projects: 'Projects', settings: 'Settings',
 } as const;
 export type PanelKey = keyof typeof PANELS;
 
@@ -31,7 +32,7 @@ export function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () =
   );
 }
 
-export function Editor({ account, host, views }: { account: Pick<Account, 'site' | 'revision' | 'publishedRevision' | 'profileId' | 'username' | 'suspended'>; host: string; views: number }) {
+export function Editor({ account, host, meta }: { account: Pick<Account, 'site' | 'revision' | 'publishedRevision' | 'profileId' | 'username' | 'suspended'>; host: string; meta: SiteMeta }) {
   const editor = useEditor(account);
   const { doc, edit, undo, redo } = editor;
   const [panel, setPanel] = useState<PanelKey>('profile');
@@ -75,10 +76,9 @@ export function Editor({ account, host, views }: { account: Pick<Account, 'site'
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-edit]')?.dataset.edit;
     e.preventDefault();
     if (!target) return;
-    if (target === 'profile') return open('profile');
+    if (target === 'profile' || target === 'links') return open(target);
     const id = target.slice('section:'.length);
-    const type = doc.sections.find((s) => s.id === id)?.type;
-    if (type === 'links' || type === 'projects') return open(type);
+    if (doc.sections.find((s) => s.id === id)?.type === 'projects') return open('projects');
     open('sections', id);
   };
 
@@ -137,7 +137,7 @@ export function Editor({ account, host, views }: { account: Pick<Account, 'site'
               <div className="relative mx-auto" style={{ width: width * scale }}>
                 <Scaled scale={scale} width={width}>
                   <div onClickCapture={pick} className="[&_[data-edit]]:cursor-pointer [&_[data-edit]:hover]:outline-2 [&_[data-edit]:hover]:-outline-offset-2 [&_[data-edit]:hover]:outline-sakura/70">
-                    <SiteRenderer key={`${doc.template}`} site={doc} mode="edit" views={views} screen={`${screen}px`} />
+                    <SiteRenderer key={`${doc.template}`} site={doc} mode="edit" meta={meta} screen={`${screen}px`} />
                   </div>
                 </Scaled>
               </div>
@@ -148,13 +148,15 @@ export function Editor({ account, host, views }: { account: Pick<Account, 'site'
         <div ref={settings} className={`min-h-0 overflow-y-auto overscroll-contain px-4 pb-16 lg:pt-1 ${mobileView === 'preview' ? 'max-lg:hidden' : ''}`} data-settings>
           <h2 className="display sticky top-0 z-10 bg-void pt-2 pb-4 text-2xl">{PANELS[panel]}</h2>
           {panel === 'profile' && <ProfilePanel {...props} />}
-          {panel === 'appearance' && <AppearancePanel {...props} />}
+          {panel === 'design' && <DesignPanel {...props} />}
           {panel === 'background' && <BackgroundPanel {...props} />}
           {panel === 'typography' && <TypographyPanel {...props} />}
           {panel === 'colors' && <ColorsPanel {...props} />}
-          {panel === 'sections' && <SectionsPanel {...props} selected={section} onSelect={setSection} onGo={(p) => open(p)} />}
+          {panel === 'sections' && <SectionsPanel {...props} selected={section} onSelect={setSection} onGo={() => open('projects')} />}
           {panel === 'links' && <LinksPanel {...props} />}
           {panel === 'projects' && <ProjectsPanel {...props} />}
+          {panel === 'music' && <MusicPanel {...props} />}
+          {panel === 'badges' && <BadgesPanel {...props} badges={meta.badges} />}
           {panel === 'effects' && <EffectsPanel {...props} />}
           {panel === 'settings' && <SettingsPanel editor={editor} username={account.username} host={host} suspended={account.suspended} />}
         </div>

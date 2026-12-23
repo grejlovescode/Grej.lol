@@ -87,7 +87,7 @@ test('deleting an account removes the site, the files and the login', async ({ p
 });
 
 test('private pages send strangers to the login and back again', async ({ page }) => {
-  for (const path of ['/dashboard', '/editor', '/preview', '/onboarding', '/dashboard/settings']) {
+  for (const path of ['/dashboard', '/editor', '/preview', '/claim', '/dashboard/settings']) {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}`));
   }

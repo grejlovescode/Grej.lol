@@ -24,7 +24,7 @@ const list = <T>(raw: unknown, schema: z.ZodType<T>, max: number): T[] =>
   }).slice(0, max);
 
 export function toTemplateSlug(raw: unknown): TemplateSlug {
-  return TEMPLATE_SLUGS.find((s) => s === raw) ?? 'index';
+  return TEMPLATE_SLUGS.find((s) => s === raw) ?? 'card';
 }
 
 export function parseTheme(raw: unknown, template: TemplateSlug): SiteTheme {

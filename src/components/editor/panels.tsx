@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { contrast } from '@/lib/site/color';
-import { FONTS, FONT_KEYS, LIMITS, PLATFORMS, SECTION_TYPES, TEMPLATE_SLUGS, type FontKey, type Platform } from '@/lib/site/options';
+import { FONTS, FONT_KEYS, LIMITS, PLATFORMS, SECTION_TYPES, type FontKey, type Platform } from '@/lib/site/options';
 import type { Background, Colors, Effects, Layout, Project, Section, SectionType, SiteDoc, SiteProfile, SocialLink, Typography } from '@/lib/site/types';
 import { embedFor, normalizeLink, normalizeUrl } from '@/lib/site/urls';
-import { applyPreset, defaultTheme, SCENES, TEMPLATES } from '@/templates/themes';
-import { SitePreview } from '../SitePreview';
+import { BADGES, BADGE_KEYS, type Badge } from '@/lib/site/badges';
+import { BadgeIcon } from '@/templates/Badges';
+import { applyLook, LAYOUTS, LOOK_KEYS, LOOKS, SCENES } from '@/templates/themes';
 import { Button } from '../ui/Button';
 import { Choice, RangeField, Switch, TextArea, TextField } from '../ui/fields';
 import { ColorField, Group, IconButton, MediaField, SortList, UrlField } from './controls';
@@ -28,66 +29,100 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 const px = (v: number) => `${v}px`;
 
 export function ProfilePanel(props: PanelProps) {
-  const { profile: set } = useParts(props);
+  const { profile: set, effects } = useParts(props);
   const { profile } = props.doc;
   return (
     <Group>
       <MediaField label="Avatar" shape="square" value={profile.avatarUrl} onChange={(avatarUrl) => set({ avatarUrl })} profileId={props.profileId} />
-      <MediaField label="Cover image" value={profile.coverUrl} onChange={(coverUrl) => set({ coverUrl })} profileId={props.profileId} />
+      {props.doc.template === 'banner' && <MediaField label="Cover image" value={profile.coverUrl} onChange={(coverUrl) => set({ coverUrl })} profileId={props.profileId} />}
       <TextField label="Display name" value={profile.displayName} maxLength={60} onChange={(e) => set({ displayName: e.target.value })} />
-      <TextArea label="Biography" value={profile.bio} maxLength={600} onChange={(e) => set({ bio: e.target.value })} />
+      <TextArea label="Bio" value={profile.bio} maxLength={600} hint="With the typewriter effect, each line is typed in turn." onChange={(e) => set({ bio: e.target.value })} />
       <TextField label="Status" value={profile.status} maxLength={80} placeholder="Open to work" onChange={(e) => set({ status: e.target.value })} />
       <TextField label="Location" value={profile.location} maxLength={60} hint="Optional. A city is plenty." onChange={(e) => set({ location: e.target.value })} />
+      <TextField label="Discord user ID" value={props.doc.theme.effects.discordId} maxLength={20} inputMode="numeric" placeholder="123456789012345678"
+        hint="Shows your live status and what you play or listen to. Join discord.gg/lanyard first: that free service is where the status comes from."
+        onChange={(e) => effects({ discordId: e.target.value.replace(/\D/g, '') })} />
     </Group>
   );
 }
 
-export function AppearancePanel(props: PanelProps) {
+export function DesignPanel(props: PanelProps) {
   const { layout: set, theme: { layout } } = useParts(props);
   const { doc, edit } = props;
-  const { variants, card } = TEMPLATES[doc.template];
   return (
     <>
-      <Group title="Template">
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-4">
-          {TEMPLATE_SLUGS.map((slug) => (
-            <li key={slug}>
-              <button type="button" aria-pressed={doc.template === slug} onClick={() => doc.template !== slug && edit((d) => ({ ...d, template: slug, theme: defaultTheme(slug) }))} className="group w-full text-left text-sm font-medium">
-                <SitePreview site={{ ...doc, template: slug, theme: slug === doc.template ? doc.theme : defaultTheme(slug) }} label={`${TEMPLATES[slug].name} with your content`} style={{ aspectRatio: '4 / 3' }} className="outline-offset-2 group-aria-pressed:outline-2 group-aria-pressed:outline-sakura" />
-                <span className="mt-2 block group-aria-pressed:text-sakura">{TEMPLATES[slug].name}</span>
-              </button>
-            </li>
+      <Group title="Looks">
+        <div className="grid grid-cols-4 gap-2">
+          {LOOK_KEYS.map((key) => (
+            <button key={key} type="button" onClick={() => edit((d) => ({ ...d, theme: applyLook(d.theme, key) }))} className="group text-left text-[13px] font-medium text-smoke hover:text-bone">
+              <span className="relative block aspect-square rounded-sm bg-cover bg-center" style={{ backgroundImage: `url(${LOOKS[key].image})` }}>
+                <i className="absolute right-1.5 bottom-1.5 size-3.5 rounded-full border-2 border-void" style={{ background: LOOKS[key].colors.accent }} />
+              </span>
+              <span className="mt-1 block truncate">{LOOKS[key].name}</span>
+            </button>
           ))}
-        </ul>
-        <p className="text-sm text-smoke">Switching keeps all your content and loads the new design. Undo brings the old one back.</p>
+        </div>
+        <p className="text-sm text-smoke">Changes colors, font, background and effects together. Your own background stays.</p>
       </Group>
       <Group title="Layout">
-        <Choice label="Arrangement" value={layout.variant} options={variants} onChange={(variant) => set({ variant })} />
+        <Choice label="Card layout" columns={2} value={doc.template} options={{ card: LAYOUTS.card.name, banner: LAYOUTS.banner.name, split: LAYOUTS.split.name, bare: LAYOUTS.bare.name }}
+          onChange={(template) => edit((d) => ({ ...d, template, theme: { ...d.theme, layout: { ...d.theme.layout, ...LAYOUTS[template].layout } } }))} />
         <Choice label="Alignment" value={layout.align} options={{ left: 'Left', center: 'Center', right: 'Right' }} onChange={(align) => set({ align })} />
-        <Choice label="Social links" value={layout.linkStyle} options={{ design: 'As designed', icons: 'Icons', buttons: 'Buttons' }} onChange={(linkStyle) => set({ linkStyle })} />
         <RangeField label="Spacing" min={0.5} max={1.8} step={0.05} value={layout.spacing} format={percent} onChange={(spacing) => set({ spacing })} />
       </Group>
-      {card && (
-        <Group title="Card">
-          {layout.variant === 'a' ? (
-            <>
-              <RangeField label="Opacity" min={0} max={1} step={0.05} value={layout.cardOpacity} format={percent} onChange={(cardOpacity) => set({ cardOpacity })} />
-              <RangeField label="Blur behind" min={0} max={40} step={1} value={layout.cardBlur} format={px} onChange={(cardBlur) => set({ cardBlur })} />
-            </>
-          ) : <p className="text-sm text-smoke">Opacity and blur need the Card arrangement.</p>}
-          <RangeField label="Rounded corners" min={0} max={40} step={1} value={layout.cardRadius} format={px} onChange={(cardRadius) => set({ cardRadius })} />
-          <RangeField label="Width" min={320} max={900} step={10} value={layout.cardWidth} format={px} onChange={(cardWidth) => set({ cardWidth })} />
-          <Switch label="Tilt towards the mouse" checked={layout.cardTilt} onChange={(cardTilt) => set({ cardTilt })} hint="See it in Preview." />
-        </Group>
-      )}
-      <Group title="Show on the page">
-        <Switch label="Avatar" checked={layout.showAvatar} onChange={(showAvatar) => set({ showAvatar })} />
-        <Switch label="Cover image" checked={layout.showCover} onChange={(showCover) => set({ showCover })} />
-        <Switch label="Biography" checked={layout.showBio} onChange={(showBio) => set({ showBio })} />
-        <Switch label="Status" checked={layout.showStatus} onChange={(showStatus) => set({ showStatus })} />
-        <Switch label="View count" checked={layout.showViews} onChange={(showViews) => set({ showViews })} />
-        <Switch label="Location" checked={layout.showLocation} onChange={(showLocation) => set({ showLocation })} />
+      <Group title="Card">
+        {doc.template !== 'bare' ? (
+          <>
+            <RangeField label="Opacity" min={0} max={1} step={0.05} value={layout.cardOpacity} format={percent} onChange={(cardOpacity) => set({ cardOpacity })} />
+            <RangeField label="Blur behind" min={0} max={40} step={1} value={layout.cardBlur} format={px} onChange={(cardBlur) => set({ cardBlur })} />
+          </>
+        ) : <p className="text-sm text-smoke">This layout has no card to fade or blur. Rounded corners still shape your buttons and images.</p>}
+        <RangeField label="Rounded corners" min={0} max={40} step={1} value={layout.cardRadius} format={px} onChange={(cardRadius) => set({ cardRadius })} />
+        <RangeField label="Width" min={320} max={900} step={10} value={layout.cardWidth} format={px} onChange={(cardWidth) => set({ cardWidth })} />
+        <Switch label="Tilt towards the mouse" checked={layout.cardTilt} onChange={(cardTilt) => set({ cardTilt })} hint="See it in Preview." />
       </Group>
+      <Group title="Avatar">
+        <Switch label="Show avatar" checked={layout.showAvatar} onChange={(showAvatar) => set({ showAvatar })} />
+        {layout.showAvatar && (
+          <>
+            <RangeField label="Size" min={56} max={200} step={4} value={layout.avatarSize} format={px} onChange={(avatarSize) => set({ avatarSize })} />
+            <RangeField label="Roundness" min={0} max={50} step={1} value={layout.avatarRadius} format={(v) => (v === 0 ? 'Square' : v === 50 ? 'Circle' : `${v * 2}%`)} onChange={(avatarRadius) => set({ avatarRadius })} />
+          </>
+        )}
+      </Group>
+      <Group title="Show on the card">
+        <Switch label="Bio" checked={layout.showBio} onChange={(showBio) => set({ showBio })} />
+        <Switch label="Status" checked={layout.showStatus} onChange={(showStatus) => set({ showStatus })} />
+        <Switch label="Location" checked={layout.showLocation} onChange={(showLocation) => set({ showLocation })} />
+        <Switch label="View count" checked={layout.showViews} onChange={(showViews) => set({ showViews })} />
+        <Switch label="User number" checked={layout.showUid} onChange={(showUid) => set({ showUid })} hint="Counts up from the first person who joined." />
+      </Group>
+    </>
+  );
+}
+
+export function BadgesPanel({ badges, ...props }: PanelProps & { badges: Badge[] }) {
+  const { layout: set, theme: { layout: { hiddenBadges } } } = useParts(props);
+  const row = (b: Badge) => (
+    <span className="flex items-start gap-3 text-sakura [&_svg]:size-6 [&_svg]:shrink-0">
+      <BadgeIcon badge={b} />
+      <span><span className="block text-[15px] font-medium text-bone">{BADGES[b].name}</span><span className="block text-sm text-smoke">{BADGES[b].how}</span></span>
+    </span>
+  );
+  const others = BADGE_KEYS.filter((b) => !badges.includes(b));
+  return (
+    <>
+      <Group title="Yours">
+        {badges.length === 0 && <p className="text-smoke">You have no badges yet.</p>}
+        {badges.map((b) => (
+          <div key={b} className="grid gap-3">
+            {row(b)}
+            <Switch label={`Show ${BADGES[b].name}`} checked={!hiddenBadges.includes(b)} onChange={(on) => set({ hiddenBadges: on ? hiddenBadges.filter((x) => x !== b) : [...hiddenBadges, b] })} />
+          </div>
+        ))}
+      </Group>
+      {others.length > 0 && <Group title="The others"><div className="grid gap-5 opacity-75">{others.map((b) => <div key={b}>{row(b)}</div>)}</div></Group>}
+      <p className="text-sm text-smoke">Badges cannot be bought or added by hand. Changes to them show on your page within a minute.</p>
     </>
   );
 }
@@ -177,7 +212,7 @@ export function TypographyPanel(props: PanelProps) {
         <RangeField label="Heading size" min={0.5} max={1.6} step={0.05} value={t.headingScale} format={percent} onChange={(headingScale) => set({ headingScale })} />
         <RangeField label="Heading weight" min={300} max={900} step={50} value={t.headingWeight} format={String} onChange={(headingWeight) => set({ headingWeight })} />
         <RangeField label="Letter spacing" min={-0.08} max={0.2} step={0.005} value={t.letterSpacing} format={(v) => `${(v * 100).toFixed(1)}%`} onChange={(letterSpacing) => set({ letterSpacing })} />
-        <Choice label="Capitals" columns={2} value={t.headingCase} options={{ design: 'As designed', none: 'As typed', uppercase: 'ALL CAPS', lowercase: 'lowercase' }} onChange={(headingCase) => set({ headingCase })} />
+        <Choice label="Capitals" columns={3} value={t.headingCase} options={{ none: 'As typed', uppercase: 'ALL CAPS', lowercase: 'lowercase' }} onChange={(headingCase) => set({ headingCase })} />
       </Group>
       <Group title="Body text">
         <FontList label="Body font" value={t.bodyFont} onChange={(bodyFont) => set({ bodyFont })} />
@@ -196,18 +231,6 @@ export function ColorsPanel(props: PanelProps) {
   const weak = ([['Primary text', c.text], ['Secondary text', c.muted]] as const).filter(([, v]) => contrast(v, c.background) < 4.5).map(([n]) => n);
   return (
     <>
-      <Group title="Palettes">
-        <div className="grid grid-cols-2 gap-2">
-          {TEMPLATES[props.doc.template].presets.map((p) => (
-            <button key={p.id} type="button" onClick={() => props.edit((d) => ({ ...d, theme: applyPreset(d.theme, p) }))} className="flex items-center gap-2.5 rounded-sm bg-ash p-2 text-left text-sm font-medium hover:bg-line">
-              <span className="flex h-8 w-14 shrink-0 overflow-hidden" aria-hidden="true">
-                {[p.colors.background, p.colors.text, p.colors.accent].map((v, i) => <i key={i} className="flex-1" style={{ background: v }} />)}
-              </span>
-              {p.name}
-            </button>
-          ))}
-        </div>
-      </Group>
       <Group title="Colors">
         <ColorField label="Background" value={c.background} onChange={(background) => set({ background })} />
         <ColorField label="Primary text" value={c.text} onChange={(text) => set({ text })} />
@@ -227,15 +250,25 @@ export function EffectsPanel(props: PanelProps) {
     <>
       <Group>
         <Choice label="Name" columns={2} value={e.name} options={{ none: 'None', glow: 'Glow', shimmer: 'Shimmer', typewriter: 'Typewriter' }} onChange={(name) => set({ name })} />
-        <Choice label="Background effect" columns={2} value={e.ambient} options={{ none: 'None', snow: 'Snow', rain: 'Rain', stars: 'Stars', grain: 'Film grain', drift: 'Drifting light', scanlines: 'Scanlines' }} onChange={(ambient) => set({ ambient })} />
+        <Choice label="Bio effect" columns={2} value={e.bio} options={{ none: 'None', typewriter: 'Typewriter' }} onChange={(bio) => set({ bio })} />
+        <Choice label="Background effect" columns={2} value={e.ambient} options={{ none: 'None', snow: 'Snow', rain: 'Rain', stars: 'Stars', petals: 'Petals', grain: 'Film grain', drift: 'Drifting light', scanlines: 'Scanlines' }} onChange={(ambient) => set({ ambient })} />
         <Choice label="Entrance" columns={2} value={e.entrance} options={{ none: 'None', fade: 'Fade', rise: 'Rise', wipe: 'Wipe' }} onChange={(entrance) => set({ entrance })} />
         <Choice label="Links on hover" columns={2} value={e.hover} options={{ none: 'None', underline: 'Underline', shift: 'Shift', invert: 'Highlight' }} onChange={(hover) => set({ hover })} />
       </Group>
-      <Group title="Enter screen">
-        <Switch label="Visitors click to enter" checked={e.enter} onChange={(enter) => set({ enter })} hint="Your music starts with that click. See it in Preview." />
-        {e.enter && <TextField label="Text on the screen" value={e.enterText} maxLength={40} onChange={(ev) => set({ enterText: ev.target.value })} />}
+      <Group title="Cursor">
+        <Choice label="Style" columns={2} value={e.cursor} options={{ none: 'Normal', custom: 'Your image', spotlight: 'Spotlight', crosshair: 'Crosshair' }} onChange={(cursor) => set({ cursor })} />
+        {e.cursor === 'custom' && <MediaField label="Cursor image" kind="cursor" shape="square" value={e.cursorUrl} onChange={(cursorUrl) => set({ cursorUrl })} profileId={props.profileId} />}
       </Group>
-      <Group title="Music">
+      <p className="text-sm text-smoke">Visitors who ask their device for less motion see the page without animation.</p>
+    </>
+  );
+}
+
+export function MusicPanel(props: PanelProps) {
+  const { effects: set, theme: { effects: e } } = useParts(props);
+  return (
+    <>
+      <Group>
         <MediaField label="Audio file" kind="audio" value={e.audioUrl} onChange={(audioUrl) => set({ audioUrl })} profileId={props.profileId} />
         {e.audioUrl ? (
           <>
@@ -245,11 +278,10 @@ export function EffectsPanel(props: PanelProps) {
           </>
         ) : <p className="text-sm text-smoke">MP3, M4A, OGG or WAV, up to 15 MB. Only upload music you are allowed to use.</p>}
       </Group>
-      <Group title="Cursor">
-        <Choice label="Style" columns={2} value={e.cursor} options={{ none: 'Normal', custom: 'Your image', spotlight: 'Spotlight', crosshair: 'Crosshair' }} onChange={(cursor) => set({ cursor })} />
-        {e.cursor === 'custom' && <MediaField label="Cursor image" kind="cursor" shape="square" value={e.cursorUrl} onChange={(cursorUrl) => set({ cursorUrl })} profileId={props.profileId} />}
+      <Group title="Enter screen">
+        <Switch label="Visitors click to enter" checked={e.enter} onChange={(enter) => set({ enter })} hint="Your music starts with that click. See it in Preview." />
+        {e.enter && <TextField label="Text on the screen" value={e.enterText} maxLength={40} onChange={(ev) => set({ enterText: ev.target.value })} />}
       </Group>
-      <p className="text-sm text-smoke">Visitors who ask their device for less motion see the page without animation.</p>
     </>
   );
 }
@@ -272,7 +304,9 @@ function Row({ title, tools, visible, onVisible, onRemove, open, onOpen, childre
   );
 }
 
-export function LinksPanel({ doc, edit }: PanelProps) {
+export function LinksPanel(props: PanelProps) {
+  const { doc, edit } = props;
+  const { layout: style, theme: { layout } } = useParts(props);
   const [open, setOpen] = useState<string | null>(null);
   const set = (id: string, patch: Partial<SocialLink>) => edit((d) => ({ ...d, links: patchItem(d.links, id, patch) }), `link.${id}.${Object.keys(patch)}`);
   const add = (platform: Platform) => {
@@ -280,7 +314,6 @@ export function LinksPanel({ doc, edit }: PanelProps) {
     edit((d) => ({
       ...d,
       links: [...d.links, { id, platform, label: '', url: '', visible: true }],
-      sections: d.sections.some((s) => s.type === 'links') ? d.sections : [...d.sections, { id: crypto.randomUUID(), type: 'links', visible: true, config: { title: 'Links' } }],
     }));
     setOpen(id);
   };
@@ -304,6 +337,11 @@ export function LinksPanel({ doc, edit }: PanelProps) {
           </div>
         </Group>
       )}
+      <Group title="Style">
+        <Choice label="Show as" value={layout.linkStyle} options={{ icons: 'Icons', buttons: 'Buttons' }} onChange={(linkStyle) => style({ linkStyle })} />
+        <Choice label="Icon color" value={layout.linkColor} options={{ text: 'Text', accent: 'Accent', brand: 'Brand' }} onChange={(linkColor) => style({ linkColor })} />
+        <Switch label="Icon glow" checked={layout.linkGlow} onChange={(linkGlow) => style({ linkGlow })} />
+      </Group>
     </>
   );
 }
@@ -341,7 +379,6 @@ const newSection = (type: SectionType): Section => {
   const base = { id: crypto.randomUUID(), visible: true };
   switch (type) {
     case 'text': return { ...base, type, config: { title: 'New section', body: '' } };
-    case 'links': return { ...base, type, config: { title: 'Links' } };
     case 'projects': return { ...base, type, config: { title: 'Projects' } };
     case 'list': return { ...base, type, config: { title: 'List', rows: [{ label: '', detail: '' }] } };
     case 'quote': return { ...base, type, config: { text: '', source: '' } };
@@ -351,7 +388,7 @@ const newSection = (type: SectionType): Section => {
   }
 };
 
-export function SectionsPanel({ doc, edit, profileId, selected, onSelect, onGo }: PanelProps & { selected: string | null; onSelect: (id: string | null) => void; onGo: (panel: 'links' | 'projects') => void }) {
+export function SectionsPanel({ doc, edit, profileId, selected, onSelect, onGo }: PanelProps & { selected: string | null; onSelect: (id: string | null) => void; onGo: () => void }) {
   const replace = (s: Section, key: string) => edit((d) => ({ ...d, sections: d.sections.map((x) => (x.id === s.id ? s : x)) }), `section.${s.id}.${key}`);
   const add = (type: SectionType) => {
     const section = newSection(type);
@@ -362,7 +399,7 @@ export function SectionsPanel({ doc, edit, profileId, selected, onSelect, onGo }
   return (
     <>
       <Group>
-        {doc.sections.length === 0 && <p className="text-smoke">Your page is only a header right now. Add a section below.</p>}
+        {doc.sections.length === 0 && <p className="text-smoke">Sections are extra cards under your main one. You may not need any.</p>}
         <SortList items={doc.sections} onChange={(sections) => edit((d) => ({ ...d, sections }), 'sections.order')} render={(s, tools) => (
           <Row title={label(s)} tools={tools} visible={s.visible} onVisible={(visible) => replace({ ...s, visible }, 'visible')}
             onRemove={() => edit((d) => ({ ...d, sections: d.sections.filter((x) => x.id !== s.id) }))} open={selected === s.id} onOpen={() => onSelect(selected === s.id ? null : s.id)}>
@@ -390,16 +427,15 @@ export function SectionsPanel({ doc, edit, profileId, selected, onSelect, onGo }
   );
 }
 
-function SectionFields({ section: s, replace, profileId, onGo }: { section: Section; replace: (s: Section, key: string) => void; profileId: string; onGo: (panel: 'links' | 'projects') => void }) {
+function SectionFields({ section: s, replace, profileId, onGo }: { section: Section; replace: (s: Section, key: string) => void; profileId: string; onGo: () => void }) {
   const heading = 'title' in s.config && (
     <TextField label="Heading" value={s.config.title} maxLength={80} onChange={(e) => replace({ ...s, config: { ...s.config, title: e.target.value } } as Section, 'title')} />
   );
   switch (s.type) {
     case 'text':
       return <>{heading}<TextArea label="Text" rows={8} maxLength={4000} value={s.config.body} hint="Leave an empty line to start a new paragraph." onChange={(e) => replace({ ...s, config: { ...s.config, body: e.target.value } }, 'body')} /></>;
-    case 'links':
     case 'projects':
-      return <>{heading}<Button className="justify-self-start" onClick={() => onGo(s.type as 'links' | 'projects')}>{s.type === 'links' ? 'Edit links' : 'Edit projects'}</Button></>;
+      return <>{heading}<Button className="justify-self-start" onClick={onGo}>Edit projects</Button></>;
     case 'quote':
       return (
         <>

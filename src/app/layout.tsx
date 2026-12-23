@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'GREJ.LOL: your space, your identity, your internet', template: '%s · GREJ.LOL' },
-  description: 'Create a personal website that feels like you. Choose a design, make it yours, and publish your own corner of the internet.',
+  description: 'One link with everything about you on it: your name, your links, your music, over a background you picked.',
 };
 export const viewport: Viewport = { themeColor: '#0a090a' };
 

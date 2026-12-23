@@ -1,6 +1,6 @@
 import { expect, mailLink, PASSWORD, test, unique } from './helpers';
 
-test('someone registers, answers the questions, picks one of four templates, edits and publishes', async ({ page, browser }) => {
+test('someone registers, claims a username, customizes the card and publishes', async ({ page, browser }) => {
   const username = unique('noor');
   const email = `${username}@example.com`;
 
@@ -16,33 +16,15 @@ test('someone registers, answers the questions, picks one of four templates, edi
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 
   await page.goto(await mailLink(email, /confirm/i));
-  await expect(page).toHaveURL(/\/onboarding/);
-  await expect(page.getByLabel('Username')).toHaveValue(username);
+  await expect(page).toHaveURL(/\/claim/);
+  await expect(page.getByLabel('Username', { exact: true })).toHaveValue(username);
   await expect(page.getByText('This one is yours if you want it.')).toBeVisible();
-  await page.getByLabel('Name on your site').fill('Noor Example');
-  await page.getByRole('button', { name: 'Continue' }).click();
-
-  for (const [question, answer] of [
-    ['Who are you?', 'Artist'], ['What do you want to create?', /.+/], ['Which aesthetic do you prefer?', /dark|cinematic/i], ['What atmosphere should it have?', /.+/],
-  ] as const) {
-    await expect(page.getByRole('heading', { name: question })).toBeVisible();
-    await page.getByRole('group', { name: question }).getByRole('button', { name: answer }).first().click();
-  }
-  await expect(page.getByRole('heading', { name: 'Which features do you need?' })).toBeVisible();
-  await page.getByRole('checkbox', { name: /project/i }).check({ force: true });
-  await page.getByRole('button', { name: 'Show my four templates' }).click();
-
-  await expect(page).toHaveURL(/\/onboarding\/templates/);
-  const picks = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Preview / }) });
-  await expect(picks).toHaveCount(4);
-  await expect(picks.first()).toContainText('Afterdark'); // the answers asked for something dark
-  await page.getByRole('button', { name: 'Preview Afterdark' }).click();
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Noor Example' })).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Use Afterdark' }).click();
+  await page.getByLabel('Name on your card').fill('Noor Example');
+  await page.getByRole('button', { name: 'Claim and customize' }).click();
 
   await expect(page).toHaveURL(/\/editor/);
   const canvas = page.locator('[data-canvas]');
-  await page.getByLabel('Biography').fill('I write quiet songs.');
+  await page.getByLabel('Bio', { exact: true }).fill('I write quiet songs.');
   await expect(canvas).toContainText('I write quiet songs.');
   await expect(page.locator('[data-save]')).toHaveAttribute('data-save', 'saved');
 
@@ -58,7 +40,7 @@ test('someone registers, answers the questions, picks one of four templates, edi
   expect(html).not.toContain(email);
 
   // Later edits stay private until they are published too.
-  await page.getByLabel('Biography').fill('Only a draft.');
+  await page.getByLabel('Bio', { exact: true }).fill('Only a draft.');
   await expect(page.locator('[data-save]')).toHaveAttribute('data-save', 'saved');
   await visitor.reload();
   await expect(visitor.getByText('I write quiet songs.')).toBeVisible();

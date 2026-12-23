@@ -2,8 +2,9 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test as base, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { DEFAULT_ANSWERS, starterSite } from '../../src/lib/onboarding';
+import { starterSite } from '../../src/lib/site/starter';
 import type { TemplateSlug } from '../../src/lib/site/options';
+import { defaultTheme } from '../../src/templates/themes';
 
 const API = 'http://127.0.0.1:54321';
 const MAIL = 'http://127.0.0.1:54324';
@@ -35,8 +36,8 @@ export async function mailLink(to: string, subject: RegExp): Promise<string> {
 
 export type Member = { email: string; username: string; userId: string };
 
-/** A confirmed account that has finished onboarding, without clicking through it. */
-export async function member(name: string, template: TemplateSlug = 'afterdark'): Promise<Member> {
+/** A confirmed account that has claimed a username, without clicking through it. */
+export async function member(name: string, template: TemplateSlug = 'card'): Promise<Member> {
   const username = unique(name);
   const email = `${username}@example.com`;
   const { data, error } = await admin().auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
@@ -45,7 +46,7 @@ export async function member(name: string, template: TemplateSlug = 'afterdark')
   await db.auth.signInWithPassword({ email, password: PASSWORD });
   const profile = await db.from('profiles').insert({ user_id: data.user.id, username, display_name: name }).select('id').single();
   if (profile.error) throw profile.error;
-  const doc = starterSite({ displayName: name, answers: DEFAULT_ANSWERS, template, newId: randomUUID });
+  const doc = { ...starterSite(name), template, theme: defaultTheme(template) };
   const saved = await db.rpc('save_site', { p_doc: doc, p_revision: 0 });
   if (saved.error) throw saved.error;
   return { email, username, userId: data.user.id };

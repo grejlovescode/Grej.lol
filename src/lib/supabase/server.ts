@@ -6,8 +6,8 @@ import { supabaseEnv } from '../env';
 
 /** Acts as the signed-in user. Row level security decides what it can touch. */
 export async function userClient() {
+  const store = await cookies(); // first: it marks the page as per-request, so a build without settings still works
   const { url, key } = supabaseEnv();
-  const store = await cookies();
   return createServerClient(url, key, {
     cookies: {
       getAll: () => store.getAll(),

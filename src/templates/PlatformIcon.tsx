@@ -23,6 +23,12 @@ const PATHS: Record<Platform, string> = {
   email: 'M2 4h20a2 2 0 0 1 2 2v.4l-12 7-12-7V6a2 2 0 0 1 2-2Zm22 4.700V18a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V8.700l12 7 12-7Z',
 };
 
+/** Brand colors. Black logos have none here: they take the text color, or they would vanish on a dark card. */
+export const BRAND: Partial<Record<Platform, string>> = {
+  discord: '#7a86ff', instagram: '#f0508c', youtube: '#ff4545', linkedin: '#4a9be8', twitch: '#a970ff', spotify: '#1ed760', soundcloud: '#ff6d2e',
+  telegram: '#3aaee8', snapchat: '#f5e93b', reddit: '#ff5a26', bluesky: '#3d94ff', kofi: '#ff6b64',
+};
+
 export const PlatformIcon = ({ platform }: { platform: Platform }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={PATHS[platform]} /></svg>
 );

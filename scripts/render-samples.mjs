@@ -10,19 +10,6 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 mat2 rot(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}`;
 
-// Concrete blocks under one hard light.
-const slabs = `${common}
-float box(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
-float map(vec3 p){float d=p.y+1.;for(int i=0;i<6;i++){float k=float(i);vec3 q=p-vec3(h(vec2(k,1.))*5.-2.5,h(vec2(k,2.))*1.7-.8,h(vec2(k,3.))*3.-1.);q.xz*=rot(floor(h(vec2(k,4.))*4.)*.785+.2);
-float b=box(q,vec3(.25+h(vec2(k,5.))*.9,.3+h(vec2(k,6.))*1.5,.22+h(vec2(k,7.))*.5));if(i==1)b=max(b,-(length(q.xy)-.36));d=min(d,b);}return d;}
-void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 o=vec3(0,.9,-6.5),r=normalize(vec3(u*.62,1.));r.yz*=rot(.1);r.xz*=rot(S*.13);o.xz*=rot(S*.13);
-float t=0.,d;for(int i=0;i<140;i++){d=map(o+r*t);if(d<.001||t>30.)break;t+=d*.85;}
-vec3 c=vec3(.80,.78,.74);if(t<30.){vec3 p=o+r*t;vec2 e=vec2(.001,0);vec3 N=normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));
-vec3 L=normalize(vec3(-.7,.75,-.55));float s=1.,q=.02;for(int i=0;i<60;i++){float m=map(p+N*.004+L*q);s=min(s,18.*m/q);q+=clamp(m,.01,.2);if(m<.001||q>9.)break;}
-float ao=clamp(map(p+N*.35)/.35,0.,1.);vec3 a=vec3(.70,.68,.64)*(.86+.2*fbm(p.xy*7.+p.z*5.));if(fract(S*.37)>.5&&p.x>.4&&p.y>-.99)a=vec3(.88,.20,.06);
-c=a*(max(dot(N,L),0.)*clamp(s,0.,1.)*1.15+.2*ao+.1);c=mix(c,vec3(.80,.78,.74),1.-exp(-.0009*t*t*t));}
-c+=(h(gl_FragCoord.xy)-.5)*.05;gl_FragColor=vec4(pow(c,vec3(.9)),1.);}`;
-
 // Night ridges with one warm source behind the haze.
 const night = `${common}
 void main(){vec2 u=gl_FragCoord.xy/R;float x=u.x*R.x/R.y;vec2 m=vec2(.35+.7*fract(S*.61),.55+.12*fract(S*.3));float d=distance(vec2(x,u.y),m);
@@ -31,23 +18,10 @@ c*=.55+.75*fbm(vec2(x*1.6,u.y*7.)+S);
 for(int i=0;i<6;i++){float k=float(i);float y=.52-k*.085+.24*(fbm(vec2(x*(1.2+k*.5)+k*9.,k))-.5);float w=smoothstep(y+.0025,y-.0025,u.y);vec3 g=mix(vec3(.34,.18,.10),vec3(.012,.010,.012),k/5.);g+=vec3(.5,.26,.12)*exp(-abs(u.y-y)*16.)*(1.-k/6.)*.5;c=mix(c,g,w);c=mix(c,vec3(.42,.23,.13),(1.-w)*exp(-abs(u.y-y)*9.)*.16*(1.-k/6.));}
 c+=(h(gl_FragCoord.xy)-.5)*.07;gl_FragColor=vec4(c,1.);}`;
 
-// Printed paper shapes, overprinted.
-const paper = `${common}
-void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec3 c=vec3(.93,.93,.90);
-for(int i=0;i<7;i++){float k=float(i);vec2 p=u-vec2(h(vec2(k,1.))*3.-1.5,h(vec2(k,2.))*1.7-.85);p*=rot(h(vec2(k,3.))*6.28);float z=.25+.6*h(vec2(k,4.));float f=h(vec2(k,5.));float d=f<.35?length(p)-z:f<.65?max(length(p)-z,p.y):max(abs(p.x)-z*.28,abs(p.y)-z*1.3);
-float g=h(vec2(k,6.));vec3 q=g<.35?vec3(.12,.42,.29):g<.55?vec3(.95,.72,.30):g<.75?vec3(.86,.33,.20):vec3(.13,.15,.14);float e=smoothstep(.004,-.004,d+(fbm(p*40.)-.5)*.006);float t=.82+.18*step(.24,fbm(gl_FragCoord.xy*.28));c=mix(c,c*mix(vec3(1.),q,t),e);}
-c*=.96+.06*fbm(gl_FragCoord.xy*.08);c+=(h(gl_FragCoord.xy)-.5)*.03;gl_FragColor=vec4(c,1.);}`;
-
-// A face-like signal torn into blocks.
-const signal = `${common}
-void main(){vec2 u=gl_FragCoord.xy/R;float a=R.x/R.y;float row=floor(u.y*(14.+10.*fract(S*.7)));u.x+=(h(vec2(row,3.))-.5)*.32*step(.55,h(vec2(row,9.)));vec2 b=floor(vec2(u.x*26.*a,u.y*26.));vec2 q=mix(u,b/vec2(26.*a,26.),step(.72,h(floor(b/vec2(5.,2.)))));
-vec2 p=vec2((q.x-.5)*a,q.y-.5);float w=fbm(p*3.+S);float r=length(p+vec2(w*.3-.15,0.));float v=sin(r*30.-w*20.+S);float s=smoothstep(-.12,.12,v);
-vec3 k=vec3(.07),y=vec3(.86,.855,.83),m=vec3(1.,.31,.51),l=vec3(.98,.97,.95);vec3 c=mix(k,y,s);c=mix(c,m,step(.52,w+.06*s)*step(.72,h(vec2(row,5.))));c=mix(c,l,step(.93,h(vec2(row,b.x*.1)))*s);c*=.94+.06*step(1.,mod(gl_FragCoord.y,4.));gl_FragColor=vec4(c,1.);}`;
-
 // Slow smoke with one colour of light in it.
 const smoke = `${common}
 void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec2 p=u*.9+S;vec2 q=vec2(fbm(p+1.3),fbm(p+5.2));vec2 r=vec2(fbm(p+3.*q+1.7),fbm(p+3.*q+9.2));float f=fbm(p+3.2*r);
-vec3 tint=fract(S*.37)>.66?vec3(1.,.52,.64):fract(S*.37)>.33?vec3(.62,.85,.80):vec3(.82);float l=smoothstep(.36,.92,f)*(1.-.45*length(u*vec2(.5,.8)));vec3 c=mix(vec3(.022,.020,.023),tint,pow(max(l,0.),1.9)*.95);c+=tint*.10*pow(max(1.-length(u-vec2(.7,.5)),0.),2.);
+vec3 tint=S>20.?vec3(1.,.20,.20):fract(S*.37)>.66?vec3(1.,.52,.64):fract(S*.37)>.33?vec3(.62,.85,.80):vec3(.82);float l=smoothstep(.36,.92,f)*(1.-.45*length(u*vec2(.5,.8)));vec3 c=mix(vec3(.022,.020,.023),tint,pow(max(l,0.),1.9)*.95);c+=tint*.10*pow(max(1.-length(u-vec2(.7,.5)),0.),2.);
 c+=(h(gl_FragCoord.xy)-.5)*.04;gl_FragColor=vec4(c,1.);}`;
 
 // Clear night over a dark tree line.
@@ -58,13 +32,41 @@ vec2 g=gl_FragCoord.xy/3.;vec2 id=floor(g);float s=h(id);c+=step(.9965,s)*vec3(1
 float t=.10+.05*fbm(vec2(x*2.,S));float k=floor(x*70.);float tr=t+.075*h(vec2(k,2.))*(1.-abs(fract(x*70.)-.5)*2.)+.035*fbm(vec2(x*30.,1.));c=mix(c,vec3(.012,.012,.016),smoothstep(tr+.002,tr-.002,u.y));
 c+=(h(gl_FragCoord.xy)-.5)*.035;gl_FragColor=vec4(c,1.);}`;
 
+// Petals falling through moonlight, some of them close to the lens.
+const petals = `${common}
+float petal(vec2 p,float b){p.x+=.12*p.y*p.y;float w=.62*sqrt(max(0.,1.-p.x*p.x))*(1.-.38*p.x);float d=abs(p.y)-w;return smoothstep(b,-b,d)*smoothstep(1.,.86,abs(p.x));}
+void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;vec2 m=vec2(.75-1.5*fract(S*.43),.35);float d=length(u-m);
+vec3 c=mix(vec3(.30,.15,.20),vec3(.045,.022,.032),smoothstep(0.,1.9,d));c+=vec3(1.,.80,.84)*(smoothstep(.31,.295,d)*(.62+.25*fbm(u*5.+S))+.05/(d*d+.12));
+c*=.72+.5*fbm(u*1.3+S);
+float t=-.62+.30*(fbm(vec2(u.x*.9+S,2.))-.5);c=mix(c,vec3(.03,.014,.02),smoothstep(t+.35,t-.3,u.y)*.85);
+for(int L=0;L<4;L++){float k=float(L);float z=1.+k*k*.55;float s=5.4/z;vec2 q=u*s+vec2(k*7.3+S,k*3.1-S*.4);q*=rot(.35);vec2 id=floor(q);vec2 f=fract(q)-.5;
+if(h(id+k)>.55){f-=(vec2(h(id+3.),h(id+5.))-.5)*.4;f*=rot(h(id+8.)*6.28);f.y/=.35+.65*h(id+11.);float a=petal(f*(5.2-1.2*h(id+2.)),.05+.05*k);
+vec3 g=mix(vec3(.62,.28,.38),vec3(1.,.78,.84),h(id+6.));g*=.55+.6*smoothstep(1.6,0.,d)+.1*k;c=mix(c,g,a*(k<3.?.9:.55));}}
+c+=(h(gl_FragCoord.xy)-.5)*.045;gl_FragColor=vec4(c,1.);}`;
+
+// Wet street, late. Windows above, their reflection below.
+const city = `${common}
+vec3 town(vec2 p){vec3 c=mix(vec3(.17,.24,.33),vec3(.025,.035,.055),smoothstep(0.,1.1,p.y));c+=vec3(.10,.13,.17)*fbm(p*vec2(1.5,4.)+S);
+for(int i=0;i<4;i++){float k=float(i);float w=.30-.02*k;float x=p.x+k*3.7+S;float id=floor(x/w);float top=(.92-.19*k)*(.45+.65*h(vec2(id,k)));float f=fract(x/w);
+if(p.y<top&&f>.04){vec3 b=mix(vec3(.10,.145,.20),vec3(.016,.021,.030),k/3.);vec2 g=vec2(f*7.,p.y*34.);vec2 gi=floor(g),gf=fract(g);float on=step(.80-.03*k,h(gi+id*13.+k*5.));float s=step(.18,gf.x)*step(gf.x,.82)*step(.2,gf.y)*step(gf.y,.75);
+vec3 l=h(gi+id)>.3?vec3(1.,.70,.38):vec3(.60,.82,1.);b+=l*on*s*(.25+.55*h(gi+id+7.))*(.45+.18*k);c=b;}}return c;}
+void main(){vec2 u=gl_FragCoord.xy/R;float a=R.x/R.y;float y=.30;vec2 p=vec2(u.x*a,(u.y-y)/(1.-y));vec3 c;if(u.y>y)c=town(p);else{float e=(y-u.y)/y;vec3 s=vec3(0.);for(int i=0;i<14;i++){float k=float(i)/13.;s+=town(vec2(p.x+(fbm(vec2(u.x*30.,u.y*90.))-.5)*.05*(1.+e*3.),e*(.25+k*.75)));}c=s/14.*(.95-.5*e)+vec3(.01,.014,.02);}
+for(int i=0;i<16;i++){float k=float(i);vec2 q=vec2(h(vec2(k,1.))*a,y+.02+.17*h(vec2(k,2.)));float r=.018+.045*h(vec2(k,3.));float d=length(vec2(u.x*a,u.y)-q);vec3 l=h(vec2(k,4.))>.6?vec3(1.,.36,.28):h(vec2(k,4.))>.3?vec3(1.,.74,.42):vec3(.50,.78,1.);c+=l*smoothstep(r,r*.86,d)*(.16+.16*smoothstep(r*.6,r,d));}
+c+=(h(gl_FragCoord.xy)-.5)*.045;gl_FragColor=vec4(c,1.);}`;
+
+// Pale hills in morning fog.
+const fog = `${common}
+void main(){vec2 u=gl_FragCoord.xy/R;float x=u.x*R.x/R.y;vec3 c=mix(vec3(.90,.87,.82),vec3(.97,.96,.94),u.y);float d=distance(vec2(x,u.y),vec2(1.15,.72));c=mix(c,vec3(.80,.32,.22),smoothstep(.071,.067,d)*.85);
+for(int i=0;i<6;i++){float k=float(i);float y=.55-k*.095+.22*(fbm(vec2(x*(1.1+k*.45)+k*9.+S,k))-.5);float w=smoothstep(y+.002,y-.002,u.y);vec3 g=mix(vec3(.80,.78,.74),vec3(.44,.43,.42),k/5.);g=mix(g,vec3(.93,.91,.87),smoothstep(0.,.20,y-u.y));c=mix(c,g,w);}
+c+=(h(gl_FragCoord.xy)-.5)*.035;gl_FragColor=vec4(c,1.);}`;
+
 const jobs = [
+  ['petal-1', petals, 2.6, 1600, 1000], ['petal-2', petals, 6.4, 1600, 1000], ['petal-face', petals, 9.7, 480, 480],
+  ['city-1', city, 1.7, 1600, 1000], ['city-2', city, 5.9, 1600, 1000], ['city-face', city, 8.3, 480, 480],
+  ['fog-1', fog, 3.3, 1600, 1000], ['smoke-4', smoke, 27.7, 1600, 1000], ['smoke-face', smoke, 32.2, 480, 480], ['sky-face', sky, 6.4, 480, 480],
   ['smoke-1', smoke, 5.6, 1600, 1000], ['smoke-2', smoke, 7.7, 1600, 1000], ['smoke-3', smoke, 12.2, 1600, 1000],
   ['sky-1', sky, 1.4, 1600, 1000], ['sky-2', sky, 4.3, 1600, 1000],
-  ['slab-1', slabs, 3.1, 1400, 933], ['slab-2', slabs, 8.4, 1200, 900], ['slab-3', slabs, 14.2, 1200, 900], ['slab-face', slabs, 21.7, 700, 700],
   ['night-1', night, 1.3, 1600, 1000], ['night-2', night, 5.2, 1400, 700], ['night-3', night, 9.9, 1400, 700], ['night-face', night, 3.4, 480, 640],
-  ['paper-1', paper, 2.2, 1200, 800], ['paper-2', paper, 7.7, 1000, 750], ['paper-3', paper, 12.6, 1000, 750], ['paper-face', paper, 4.1, 400, 400],
-  ['signal-1', signal, 1.9, 1200, 820], ['signal-2', signal, 6.3, 1200, 820], ['signal-3', signal, 11.8, 1200, 820], ['signal-face', signal, 17.1, 640, 640],
 ];
 
 const only = process.argv[2];

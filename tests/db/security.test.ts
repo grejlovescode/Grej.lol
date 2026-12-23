@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_ANSWERS, starterSite } from '@/lib/onboarding';
+import { starterSite } from '@/lib/site/starter';
 import type { SiteDoc } from '@/lib/site/types';
 
 /**
@@ -30,7 +30,7 @@ async function person(name: string): Promise<Person> {
   const username = `${name}-${run}`;
   const p = await db.from('profiles').insert({ user_id: data.user.id, username, display_name: name }).select('id').single();
   if (p.error) throw p.error;
-  const doc = starterSite({ displayName: name, answers: DEFAULT_ANSWERS, template: 'index', newId: randomUUID });
+  const doc = starterSite(name);
   return { db, id: data.user.id, profile: p.data.id, username, doc };
 }
 
@@ -56,7 +56,7 @@ describe('drafts', () => {
   });
 
   it('are invisible to visitors and to other users', async () => {
-    for (const table of ['profiles', 'profile_themes', 'social_links', 'projects', 'profile_sections', 'onboarding', 'analytics', 'reports', 'moderators', 'reserved_usernames']) {
+    for (const table of ['profiles', 'profile_themes', 'social_links', 'projects', 'profile_sections', 'profile_badges', 'analytics', 'reports', 'moderators', 'reserved_usernames']) {
       expect((await anon.from(table).select('*')).error, `anon ${table}`).not.toBeNull();
       const { data } = await bo.db.from(table).select('*');
       expect(JSON.stringify(data ?? []), `bo ${table}`).not.toContain(ana.profile);
@@ -77,7 +77,9 @@ describe('drafts', () => {
       expect((await bo.db.from('profiles').update(patch).eq('id', bo.profile)).error, JSON.stringify(patch)).not.toBeNull();
     }
     expect((await bo.db.from('moderators').insert({ user_id: bo.id })).error).not.toBeNull();
-    expect((await bo.db.from('published_sites').insert({ profile_id: bo.profile, username: 'x', display_name: '', category: 'other', template: 'index', snapshot: {}, discoverable: true })).error).not.toBeNull();
+    expect((await bo.db.from('profile_badges').insert({ profile_id: bo.profile, badge: 'verified' })).error).not.toBeNull();
+    expect((await bo.db.from('profiles').update({ uid: 1 }).eq('id', bo.profile)).error).not.toBeNull();
+    expect((await bo.db.from('published_sites').insert({ profile_id: bo.profile, username: 'x', display_name: '', category: 'other', template: 'card', snapshot: {}, discoverable: true })).error).not.toBeNull();
   });
 
   it('are limited in size', async () => {
@@ -110,7 +112,7 @@ describe('publishing', () => {
     const { data } = await visit(ana.username);
     expect(data?.snapshot.links.map((l) => l.platform)).toEqual(['github']);
     const text = JSON.stringify(data);
-    for (const secret of ['hidden', '@example.com', ana.id, 'revision']) expect(text, secret).not.toContain(secret);
+    for (const secret of ['hidden one', 'x.com/hidden', '@example.com', ana.id, 'revision', 'user_id']) expect(text, secret).not.toContain(secret);
   });
 
   it('keeps later edits private until the next publish', async () => {
@@ -171,6 +173,20 @@ describe('moderation', () => {
     expect((await ana.db.rpc('publish_site')).error?.code).toBe('GR005');
     await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'unsuspend' });
     expect((await ana.db.rpc('publish_site')).error).toBeNull();
+  });
+});
+
+describe('badges', () => {
+  it('come from the database or a moderator, never from the owner', async () => {
+    const badges = async () => (await anon.rpc('get_public_site', { p_username: ana.username }).maybeSingle<{ badges: string[] }>()).data?.badges;
+    expect(await badges()).toContain('early');
+    expect((await ana.db.rpc('moderate_site', { p_username: ana.username, p_action: 'grant:verified' })).error?.code).toBe('42501');
+    expect((await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'grant:verified' })).error).toBeNull();
+    expect((await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'grant:king' })).error).not.toBeNull();
+    expect(await badges()).toEqual(expect.arrayContaining(['early', 'verified']));
+    expect((await ana.db.rpc('my_badges')).data).toContain('verified');
+    await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'revoke:verified' });
+    expect(await badges()).not.toContain('verified');
   });
 });
 

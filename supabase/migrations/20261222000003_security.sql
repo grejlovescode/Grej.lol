@@ -7,7 +7,7 @@ alter table public.profile_themes     enable row level security;
 alter table public.social_links       enable row level security;
 alter table public.projects           enable row level security;
 alter table public.profile_sections   enable row level security;
-alter table public.onboarding         enable row level security;
+alter table public.profile_badges     enable row level security;
 alter table public.published_sites    enable row level security;
 alter table public.analytics          enable row level security;
 alter table public.moderators         enable row level security;
@@ -46,18 +46,15 @@ create policy "owner manages projects" on public.projects for all to authenticat
 create policy "owner manages sections" on public.profile_sections for all to authenticated
   using (profile_id = (select public.my_profile_id())) with check (profile_id = (select public.my_profile_id()));
 
-grant select, insert, update on public.onboarding to authenticated;
-create policy "owner manages onboarding" on public.onboarding for all to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-
 -- published sites: listing covers only sites that opted in to discovery.
 -- Everything else goes through get_public_site(), which needs the username.
 grant select on public.published_sites to anon, authenticated;
 create policy "anyone lists discoverable sites" on public.published_sites for select using (discoverable and not suspended);
 
--- analytics, reports, moderators, reserved_usernames: no direct access at all.
+-- badges, analytics, reports, moderators, reserved_usernames: no direct access at all.
 
 grant execute on function public.my_profile_id()        to authenticated;
+grant execute on function public.my_badges()            to authenticated;
 grant execute on function public.is_moderator()         to authenticated;
 grant execute on function public.is_api_request()       to authenticated;
 grant execute on function public.username_is_reserved(text) to authenticated;

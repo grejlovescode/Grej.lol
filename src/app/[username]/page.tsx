@@ -44,7 +44,7 @@ export default async function Page({ params }: PageProps<'/[username]'>) {
   };
   return (
     <>
-      <main><SiteRenderer site={found.site} views={found.views} /></main>
+      <main><SiteRenderer site={found.site} meta={found.meta} /></main>
       <footer className="flex flex-wrap justify-between gap-x-8 gap-y-1 bg-void px-5 py-4 text-sm text-smoke">
         <Link href="/" className="hover:text-bone">Made with GREJ.LOL<span className="text-sakura">/</span></Link>
         <Link href={`/report?site=${found.username}`} rel="nofollow" className="hover:text-bone">Report</Link>

@@ -1,23 +1,19 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { PlatformIcon } from './PlatformIcon';
-import { PLATFORMS } from '@/lib/site/options';
+import type { SiteMeta } from '@/lib/site/badges';
 import type { Project, Section, SiteDoc, SocialLink } from '@/lib/site/types';
-import { embedFor, linkText, prettyUrl } from '@/lib/site/urls';
+import { embedFor, linkText } from '@/lib/site/urls';
 
-export type TemplateProps = {
+export type CardProps = {
   site: SiteDoc;
   /** True inside the editor: empty places show a hint instead of disappearing. */
   editing: boolean;
   /** Turns project links into plain blocks, for thumbnails and the editor canvas. */
   inert: boolean;
-  views: number;
+  meta: SiteMeta;
 };
 
 /** True inside thumbnails. They often sit inside a link, and links cannot be nested. */
 export const StillContext = createContext(false);
-
-export type LinksView = (props: { links: SocialLink[] }) => ReactNode;
-export type ProjectsView = (props: { projects: Project[] }) => ReactNode;
 
 export const visibleLinks = (site: SiteDoc, editing: boolean) =>
   site.links.filter((l) => l.visible && (l.url !== '' || editing));
@@ -27,7 +23,6 @@ export const visibleProjects = (site: SiteDoc) => site.projects.filter((p) => p.
 function isEmpty(section: Section, site: SiteDoc): boolean {
   switch (section.type) {
     case 'text': return section.config.body.trim() === '';
-    case 'links': return visibleLinks(site, false).length === 0;
     case 'projects': return visibleProjects(site).length === 0;
     case 'list': return !section.config.rows.some((r) => r.label || r.detail);
     case 'quote': return section.config.text.trim() === '';
@@ -74,29 +69,6 @@ export function ProjectLink({ project, children, className }: { project: Project
   );
 }
 
-/** Where a link goes, for templates that print it: a platform name plus an address. */
-export const linkDetail = (link: SocialLink) =>
-  link.url ? (link.label ? PLATFORMS[link.platform].name : prettyUrl(link.url)) : 'Add an address';
-
-/** Links in the template's own style, or as icons or buttons when the owner prefers those. */
-export function SiteLinks({ site, editing, Links }: { site: SiteDoc; editing: boolean; Links: LinksView }) {
-  const links = visibleLinks(site, editing);
-  const { linkStyle } = site.theme.layout;
-  if (linkStyle === 'design') return <Links links={links} />;
-  return (
-    <ul className={`s-${linkStyle}`}>
-      {links.map((l) => (
-        <li key={l.id}>
-          <SiteLink link={l} className="hv" title={linkText(l)}>
-            <PlatformIcon platform={l.platform} />
-            <span className={linkStyle === 'icons' ? 's-sr' : undefined}>{linkText(l)}</span>
-          </SiteLink>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** The owner's name, with the effect they picked. */
 export function Name({ children, site }: { children: string; site: SiteDoc }) {
   const effect = site.theme.effects.name;
@@ -110,16 +82,25 @@ export const Views = ({ views }: { views: number }) => (
   </p>
 );
 
-export function SectionContent({ section, site, editing, Links, Projects }: {
-  section: Section; site: SiteDoc; editing: boolean; Links: LinksView; Projects: ProjectsView;
-}) {
+const Projects = ({ projects }: { projects: Project[] }) => (
+  <ul className="c-projects">
+    {projects.map((p) => (
+      <li key={p.id}>
+        <ProjectLink project={p} className="c-project hv">
+          {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" decoding="async" />}
+          <div><h3>{p.title}</h3>{p.description && <p>{p.description}</p>}</div>
+          {p.url && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8" /></svg>}
+        </ProjectLink>
+      </li>
+    ))}
+  </ul>
+);
+
+export function SectionContent({ section, site, editing }: { section: Section; site: SiteDoc; editing: boolean }) {
   const still = useContext(StillContext);
   if (editing && isEmpty(section, site)) {
-    const links = visibleLinks(site, true);
-    if (section.type === 'links' && links.length > 0) return <SiteLinks site={site} editing={editing} Links={Links} />;
     const hints: Record<Section['type'], string> = {
       text: 'Write something here.',
-      links: 'Your links will appear here.',
       projects: 'Your projects will appear here.',
       list: 'Add rows of label and detail.',
       quote: 'Add a line worth reading twice.',
@@ -133,8 +114,6 @@ export function SectionContent({ section, site, editing, Links, Projects }: {
   switch (section.type) {
     case 'text':
       return <Prose text={section.config.body} />;
-    case 'links':
-      return <SiteLinks site={site} editing={editing} Links={Links} />;
     case 'projects':
       return <Projects projects={visibleProjects(site)} />;
     case 'list':

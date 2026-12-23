@@ -1,23 +1,24 @@
 import 'server-only';
 import { cache } from 'react';
 import { isConfigured } from '../env';
-import { CATEGORY_KEYS, TEMPLATE_SLUGS, type Category, type TemplateSlug } from '../site/options';
+import { CATEGORY_KEYS, type Category, type TemplateSlug } from '../site/options';
+import { toBadges, type SiteMeta } from '../site/badges';
 import { parseSite } from '../site/parse';
 import type { SiteDoc } from '../site/types';
 import { publicClient } from '../supabase/server';
 import { usernameSchema } from '../username';
 
-export type PublicSite = { username: string; discoverable: boolean; updatedAt: string; views: number; site: SiteDoc };
+export type PublicSite = { username: string; discoverable: boolean; updatedAt: string; site: SiteDoc; meta: SiteMeta };
 
 /** Null means "not published". An outage throws instead, so it is never cached as a missing page. */
 export const getPublicSite = cache(async (username: string): Promise<PublicSite | null> => {
   const name = usernameSchema.safeParse(username);
   if (!name.success) return null;
   const { data, error } = await publicClient().rpc('get_public_site', { p_username: name.data }).maybeSingle<{
-    username: string; discoverable: boolean; snapshot: unknown; updated_at: string; views: number;
+    username: string; discoverable: boolean; snapshot: unknown; updated_at: string; views: number; uid: number; badges: string[];
   }>();
   if (error) throw new Error(`Could not load site: ${error.message}`);
-  return data && { username: data.username, discoverable: data.discoverable, updatedAt: data.updated_at, views: data.views, site: parseSite(data.snapshot) };
+  return data && { username: data.username, discoverable: data.discoverable, updatedAt: data.updated_at, site: parseSite(data.snapshot), meta: { views: data.views, uid: data.uid, badges: toBadges(data.badges) } };
 });
 
 export type Listing = { username: string; displayName: string; category: Category; site: SiteDoc };
@@ -51,16 +52,4 @@ export async function listSites({ q, category, template, featured, limit = 12, p
       site: parseSite(s.snapshot),
     })),
   };
-}
-
-export type CatalogueTemplate = { slug: TemplateSlug; name: string; description: string; category: string };
-
-/** The templates on offer. The database can switch one off without a deploy. */
-export async function listTemplates(): Promise<CatalogueTemplate[]> {
-  const { data, error } = await publicClient().from('templates').select('slug, name, description, category').order('sort_order');
-  if (error) throw new Error(`Could not load templates: ${error.message}`);
-  return data.flatMap((t) => {
-    const slug = TEMPLATE_SLUGS.find((s) => s === t.slug);
-    return slug ? [{ ...t, slug }] : [];
-  });
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BADGE_KEYS } from './badges';
 import { FONT_KEYS, LIMITS, PLATFORM_KEYS, TEMPLATE_SLUGS } from './options';
 import { isHttpUrl, isLinkUrl } from './urls';
 
@@ -13,13 +14,12 @@ export const colorsSchema = z.object({ background: hex, text: hex, muted: hex, a
 export const typographySchema = z.object({
   headingFont: z.enum(FONT_KEYS),
   bodyFont: z.enum(FONT_KEYS),
-  /** Multiplies every heading size in the template. */
+  /** Multiplies every heading size. */
   headingScale: num(0.5, 1.6),
   /** Extra size for the name alone, on top of headingScale. */
   nameScale: num(0.4, 1.8),
   headingWeight: num(300, 900),
-  /** 'design' leaves the choice to the template. */
-  headingCase: z.enum(['design', 'none', 'uppercase', 'lowercase']),
+  headingCase: z.enum(['none', 'uppercase', 'lowercase']),
   bodyWeight: num(300, 700),
   /** Pixels. */
   bodySize: num(13, 24),
@@ -49,10 +49,14 @@ export const backgroundSchema = z.object({
 export const effectsSchema = z.object({
   entrance: z.enum(['none', 'fade', 'rise', 'wipe']),
   hover: z.enum(['none', 'underline', 'shift', 'invert']),
-  ambient: z.enum(['none', 'grain', 'drift', 'scanlines', 'snow', 'rain', 'stars']),
+  ambient: z.enum(['none', 'grain', 'drift', 'scanlines', 'snow', 'rain', 'stars', 'petals']),
   cursor: z.enum(['none', 'spotlight', 'crosshair', 'custom']),
   cursorUrl: httpUrl,
   name: z.enum(['none', 'glow', 'shimmer', 'typewriter']),
+  /** 'typewriter' types each line of the bio in turn. */
+  bio: z.enum(['none', 'typewriter']),
+  /** Shows live Discord status, through lanyard.rest. */
+  discordId: z.string().regex(/^(\d{17,20})?$/, 'A Discord user ID has 17 to 20 digits'),
   /** A screen to click through first. Browsers only allow sound after a click. */
   enter: z.boolean(),
   enterText: z.string().max(40),
@@ -62,17 +66,22 @@ export const effectsSchema = z.object({
 });
 
 export const layoutSchema = z.object({
-  variant: z.enum(['a', 'b']),
   spacing: num(0.5, 1.8),
   align: z.enum(['left', 'center', 'right']),
   showAvatar: z.boolean(),
-  showCover: z.boolean(),
   showStatus: z.boolean(),
   showLocation: z.boolean(),
   showBio: z.boolean(),
   showViews: z.boolean(),
-  linkStyle: z.enum(['design', 'icons', 'buttons']),
-  /** Card templates only: how solid, blurred, round and wide the card is. */
+  showUid: z.boolean(),
+  hiddenBadges: z.array(z.enum(BADGE_KEYS)).max(BADGE_KEYS.length),
+  /** Pixels. */
+  avatarSize: num(56, 200),
+  /** Percent: 0 is square, 50 is a circle. */
+  avatarRadius: num(0, 50),
+  linkStyle: z.enum(['icons', 'buttons']),
+  linkColor: z.enum(['text', 'accent', 'brand']),
+  linkGlow: z.boolean(),
   cardOpacity: num(0, 1),
   cardBlur: num(0, 40),
   cardRadius: num(0, 40),
@@ -119,7 +128,6 @@ const base = { id: z.uuid(), visible: z.boolean() };
 
 export const sectionSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('text'), config: z.object({ title, body: z.string().max(4000) }) }),
-  z.object({ ...base, type: z.literal('links'), config: z.object({ title }) }),
   z.object({ ...base, type: z.literal('projects'), config: z.object({ title }) }),
   z.object({
     ...base,

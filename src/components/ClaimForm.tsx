@@ -1,0 +1,35 @@
+'use client';
+
+import { useActionState, useState } from 'react';
+import { claim } from '@/lib/actions/site';
+import { starterSite } from '@/lib/site/starter';
+import { SitePreview } from './SitePreview';
+import { Button } from './ui/Button';
+import { Note, TextField } from './ui/fields';
+import { NAME_NOTES, useUsername } from './useUsername';
+
+/** One step: a username and a name. The card next to it is the page they are about to get. */
+export function ClaimForm({ host, initial, current }: { host: string; initial: string; current?: string }) {
+  const { name, status, set } = useUsername(initial, current);
+  const [display, setDisplay] = useState<string | null>(null);
+  const [state, action, busy] = useActionState(claim, null);
+  const shown = display ?? name;
+  const bad = status === 'taken' || status === 'reserved' || (status === 'invalid' && name.length > 2);
+  return (
+    <div className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-2">
+      <form action={action}>
+        <h1 className="display text-[clamp(34px,4.4vw,58px)]">Claim your username</h1>
+        <label className="display mt-9 flex items-baseline border-b-2 border-bone/35 pb-2 text-[clamp(22px,2.6vw,32px)] focus-within:border-sakura">
+          <span className="text-smoke">{host}<span className="text-sakura">/</span></span>
+          <input name="username" value={name} onChange={(e) => set(e.target.value)} aria-label="Username" aria-describedby="name-note" aria-invalid={bad || undefined} autoFocus required placeholder="yourname"
+            autoComplete="off" autoCapitalize="none" spellCheck={false} className="w-full min-w-0 flex-1 bg-transparent placeholder:text-bone/35 focus:outline-none" />
+        </label>
+        <p id="name-note" role="status" className={`mt-2.5 text-sm ${bad ? 'text-alarm' : status === 'available' ? 'text-moss' : 'text-smoke'}`}>{NAME_NOTES[status]}</p>
+        <div className="mt-7"><TextField label="Name on your card" name="displayName" value={shown} maxLength={60} onChange={(e) => setDisplay(e.target.value)} hint="Change it whenever you like." /></div>
+        {state && !state.ok && <div className="mt-6"><Note tone="error">{state.error}</Note></div>}
+        <Button type="submit" look="primary" size="lg" className="mt-9" busy={busy} disabled={bad || name === ''}>{busy ? 'Claiming' : 'Claim and customize'}</Button>
+      </form>
+      <SitePreview site={starterSite(shown || 'yourname')} frame={{ width: 760, height: 620 }} style={{ aspectRatio: '760 / 620' }} label="Your first card" />
+    </div>
+  );
+}

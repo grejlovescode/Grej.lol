@@ -1,57 +1,50 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast, inkOn } from '@/lib/site/color';
-import { AESTHETICS, answersSchema, ATMOSPHERES, FEATURES, GOALS, recommend, starterSite, type Answers } from '@/lib/onboarding';
-import { CATEGORY_KEYS, TEMPLATE_SLUGS } from '@/lib/site/options';
+import { BADGE_KEYS, toBadges } from '@/lib/site/badges';
+import { starterSite } from '@/lib/site/starter';
+import { TEMPLATE_SLUGS } from '@/lib/site/options';
 import { parseSite } from '@/lib/site/parse';
 import { siteSchema, themeSchema } from '@/lib/site/schema';
 import { embedFor, isLinkUrl, normalizeLink } from '@/lib/site/urls';
 import { safeNext } from '@/lib/safe-next';
 import { usernameSchema } from '@/lib/username';
-import { applyPreset, defaultTheme, TEMPLATES } from '@/templates/themes';
+import { SAMPLES } from '@/templates/samples';
+import { applyLook, defaultTheme, LAYOUTS, LOOK_KEYS, SCENES } from '@/templates/themes';
 
 const migrations = readdirSync('supabase/migrations').sort().map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
-const answers = (a: Partial<Answers> = {}): Answers => ({ identity: 'other', goal: 'personal', aesthetic: 'minimal', atmosphere: 'calm', features: [], ...a });
+it('starts everyone with a valid card', () => {
+  expect(siteSchema.safeParse(starterSite('Grej')).error).toBeUndefined();
+});
 
-describe('recommendations', () => {
-  const all = CATEGORY_KEYS.flatMap((identity) => Object.keys(GOALS).flatMap((goal) => Object.keys(AESTHETICS).flatMap((aesthetic) =>
-    Object.keys(ATMOSPHERES).map((atmosphere) => answersSchema.parse({ identity, goal, aesthetic, atmosphere, features: ['projects'] })))));
-
-  it('gives exactly four different templates for every possible combination', () => {
-    for (const a of all) {
-      const r = recommend(a);
-      expect(r).toHaveLength(4);
-      expect(new Set(r.map((x) => x.template)).size).toBe(4);
-      expect(r.map((x) => x.score)).toEqual(r.map((x) => x.score).sort((x, y) => y - x));
+describe('looks and layouts', () => {
+  it('match the catalogue seeded in the database', () => {
+    for (const slug of TEMPLATE_SLUGS) expect(migrations).toMatch(new RegExp(`\\('${slug}',\\s+'${LAYOUTS[slug].name}'`));
+  });
+  it('are valid, readable and use pictures that exist', () => {
+    for (const key of LOOK_KEYS) {
+      const theme = applyLook(defaultTheme('card'), key);
+      const { text, muted, background } = theme.colors;
+      expect(themeSchema.safeParse(theme).error).toBeUndefined();
+      expect(contrast(text, background), `${key} text`).toBeGreaterThan(4.5);
+      expect(contrast(muted, background), `${key} muted`).toBeGreaterThan(4.5);
     }
+    for (const url of [...SCENES, ...Object.values(SAMPLES).flatMap((d) => [d.profile.avatarUrl, d.profile.coverUrl, d.theme.background.imageUrl]).filter(Boolean)]) expect(existsSync(`public${url}`), url).toBe(true);
   });
-  it('depends on the answers and is stable', () => {
-    expect(new Set(all.map((a) => recommend(a)[0]!.template)).size).toBe(4);
-    expect(recommend(all[40]!)).toEqual(recommend(all[40]!));
-    expect(recommend(answers({ aesthetic: 'brutalist', atmosphere: 'aggressive' }))[0]!.template).toBe('monolith');
-    expect(recommend(answers({ aesthetic: 'dark', atmosphere: 'mysterious' }))[0]!.template).toBe('afterdark');
-    expect(recommend(answers({ aesthetic: 'minimal', atmosphere: 'professional' }))[0]!.template).toBe('index');
-    expect(recommend(answers({ aesthetic: 'cyber', atmosphere: 'unconventional' }))[0]!.template).toBe('glitch');
-  });
-  it('builds a valid starter site with a slot for each feature', () => {
-    const site = starterSite({ displayName: 'Grej', answers: answers({ features: Object.keys(FEATURES) as Answers['features'] }), template: 'glitch', preset: 'void', newId: () => crypto.randomUUID() });
-    expect(siteSchema.safeParse(site).success).toBe(true);
-    expect(site.links.map((l) => l.platform)).toEqual(['github', 'discord', 'instagram', 'x', 'youtube']);
-    expect(site.sections.map((s) => s.type)).toEqual(['text', 'projects', 'music', 'list', 'links']);
+  it('never replace a picture or a layout someone chose', () => {
+    const mine = defaultTheme('card');
+    mine.background.imageUrl = 'https://example.com/me.png';
+    mine.layout.cardWidth = 700;
+    const next = applyLook(mine, 'noir');
+    expect(next.background.imageUrl).toBe('https://example.com/me.png');
+    expect(next.layout.cardWidth).toBe(700);
+    expect(next.colors.accent).toBe('#ffffff');
   });
 });
 
-describe('templates', () => {
-  it('match the catalogue seeded in the database', () => {
-    for (const slug of TEMPLATE_SLUGS) expect(migrations).toMatch(new RegExp(`\\('${slug}',\\s+'${TEMPLATES[slug].name}'`));
-  });
-  it('have valid defaults and readable palettes', () => {
-    for (const slug of TEMPLATE_SLUGS) for (const p of TEMPLATES[slug].presets) {
-      expect(themeSchema.safeParse(applyPreset(defaultTheme(slug), p)).error).toBeUndefined();
-      expect(contrast(p.colors.text, p.colors.background), `${slug}/${p.id} text`).toBeGreaterThan(4.5);
-      expect(contrast(p.colors.muted, p.colors.background), `${slug}/${p.id} muted`).toBeGreaterThan(4.5);
-    }
-  });
+it('has the same badges in the app and the database', () => {
+  for (const b of BADGE_KEYS) expect(migrations, b).toContain(`'${b}'`);
+  expect(toBadges(['early', 'made-up'])).toEqual(['early']);
 });
 
 describe('links', () => {
@@ -92,15 +85,15 @@ describe('stored data', () => {
   });
   it('drops bad fields and keeps good ones', () => {
     const site = parseSite({
-      template: 'index',
+      template: 'card',
       profile: { displayName: 'Ok', avatarUrl: 'javascript:alert(1)' },
       theme: { colors: { background: 'red;} body{display:none', text: '#123456' }, typography: { bodySize: 9000 } },
       links: [{ id: crypto.randomUUID(), platform: 'x', label: '', url: 'javascript:alert(1)', visible: true }],
     });
     expect(site.profile).toMatchObject({ displayName: 'Ok', avatarUrl: '' });
-    expect(site.theme.colors.background).toBe(defaultTheme('index').colors.background);
+    expect(site.theme.colors.background).toBe(defaultTheme('card').colors.background);
     expect(site.theme.colors.text).toBe('#123456');
-    expect(site.theme.typography.bodySize).toBe(16);
+    expect(site.theme.typography.bodySize).toBe(15);
     expect(site.links).toEqual([]);
   });
 });

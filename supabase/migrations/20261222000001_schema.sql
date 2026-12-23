@@ -20,10 +20,10 @@ create table public.templates (
 );
 
 insert into public.templates (slug, name, description, category, sort_order) values
-  ('monolith',  'Monolith',  'A strong name, hard edges and heavy rules. Built like a wall.', 'Brutalist',    1),
-  ('afterdark', 'Afterdark', 'One card over a full-screen scene. Your name, your links, your music.', 'Cinematic', 2),
-  ('index',     'Index',     'An editorial contents page. Everything listed, nothing shouted.', 'Editorial',    3),
-  ('glitch',    'Glitch',    'Cut type and loose windows that visitors can move around.', 'Experimental', 4);
+  ('card',   'Card',    'Everything centered on one card.', 'Layout', 1),
+  ('banner', 'Banner',  'A cover image on top, details below.', 'Layout', 2),
+  ('split',  'Wide',    'Avatar on one side, the rest next to it.', 'Layout', 3),
+  ('bare',   'No card', 'Straight on the background.', 'Layout', 4);
 
 -- ------------------------------------------------------- reserved usernames --
 create table public.reserved_usernames (
@@ -34,7 +34,7 @@ create table public.reserved_usernames (
 insert into public.reserved_usernames (name, reason)
 select unnest(array[
   -- routes, present and likely
-  'about','account','admin','api','app','apps','assets','auth','billing','blog','callback','cdn','changelog',
+  'about','account','admin','api','app','apps','assets','auth','billing','blog','callback','cdn','changelog','claim',
   'community','contact','cookies','create','dashboard','demo','developers','discover','docs','domains','download',
   'edit','editor','explore','export','favicon','features','feed','files','forgot-password','forum','free','guide',
   'guides','health','help','home','icon','images','import','index','invite','jobs','join','legal','library','login',
@@ -57,6 +57,8 @@ on conflict do nothing;
 -- ----------------------------------------------------------------- profiles --
 create table public.profiles (
   id                uuid primary key default gen_random_uuid(),
+  -- Public number, in order of arrival.
+  uid               bigint generated always as identity unique,
   user_id           uuid not null unique references auth.users (id) on delete cascade,
   username          text not null unique,
   display_name      text not null default '',
@@ -128,18 +130,19 @@ create index projects_profile on public.projects (profile_id, display_order);
 create table public.profile_sections (
   id            uuid primary key default gen_random_uuid(),
   profile_id    uuid not null references public.profiles (id) on delete cascade,
-  section_type  text not null check (section_type in ('text','links','projects','music','video','gallery','quote','list')),
+  section_type  text not null check (section_type in ('text','projects','music','video','gallery','quote','list')),
   configuration jsonb not null default '{}' check (octet_length(configuration::text) < 16000),
   display_order int not null default 0,
   visible       boolean not null default true
 );
 create index profile_sections_profile on public.profile_sections (profile_id, display_order);
 
-create table public.onboarding (
-  id           uuid primary key default gen_random_uuid(),
-  user_id      uuid not null unique references auth.users (id) on delete cascade,
-  answers      jsonb not null default '{}' check (octet_length(answers::text) < 4000),
-  completed_at timestamptz
+-- Handed out by a trigger or a moderator. Owners can hide a badge, never add one.
+create table public.profile_badges (
+  profile_id uuid not null references public.profiles (id) on delete cascade,
+  badge      text not null check (badge in ('staff','verified','early','contributor','hunter')),
+  created_at timestamptz not null default now(),
+  primary key (profile_id, badge)
 );
 
 -- ---------------------------------------------------------- published_sites --

@@ -19,9 +19,9 @@ const setRange = (range: Locator, value: string) => range.evaluate((el, v) => {
 }, value);
 
 // These only show with a mouse, with motion or on the live page. They are checked further down.
-const NOT_IN_STILLS = /^(Entrance|Links on hover|Style|Visitors click to enter|Tilt towards|Name: Typewriter|Name: Shimmer|Capitals: As (designed|typed)|Keep in view: (Top|Bottom)|Type: Video)/;
+const NOT_IN_STILLS = /^(Entrance|Links on hover|Style|Visitors click to enter|Tilt towards|Name: Typewriter|Name: Shimmer|Capitals: As typed|Bio effect|Keep in view: (Top|Bottom)|Type: Video)/;
 
-for (const template of ['afterdark', 'monolith', 'index', 'glitch'] as const) {
+for (const template of ['card', 'banner', 'split', 'bare'] as const) {
   test(`every design control changes what ${template} looks like`, async ({ page }) => {
     test.setTimeout(150_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -43,14 +43,20 @@ for (const template of ['afterdark', 'monolith', 'index', 'glitch'] as const) {
     // Enough content for every control to have something to act on.
     await page.getByLabel('Avatar').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
     await expect(settings.locator('img')).toHaveCount(1);
-    await page.getByLabel('Cover image').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: PNG });
-    await expect(settings.locator('img')).toHaveCount(2);
-    await page.getByLabel('Biography').fill('Two lines about nothing in particular, so that line height and size have something to act on in every one of the templates.');
+    if (template === 'banner') {
+      await page.getByLabel('Cover image').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: PNG });
+      await expect(settings.locator('img')).toHaveCount(2);
+    }
+    await page.getByLabel('Bio', { exact: true }).fill('Two lines about nothing in particular, so that line height and size have something to act on in every one of the templates.');
     await page.getByLabel('Status').fill('Here');
     await page.getByLabel('Location').fill('Somewhere');
-    await panel(page, 'Social links');
-    await page.getByRole('button', { name: 'GitHub', exact: true }).click();
-    await page.getByLabel('Address').fill('example');
+    await panel(page, 'Links');
+    await page.getByRole('button', { name: 'Discord', exact: true }).click();
+    await page.getByLabel('Address').fill('discord.gg/example');
+    if (template === 'bare') await settings.getByText('Buttons', { exact: true }).click(); // without a card, corners and borders belong to these
+    await panel(page, 'Sections');
+    await settings.getByRole('listitem').getByRole('button', { name: /^Text/ }).click();
+    await settings.getByLabel('Text', { exact: true }).fill('Something under the main card.');
 
     const dead: string[] = [];
     const check = async (name: string, act: () => Promise<unknown>) => {
@@ -89,14 +95,18 @@ for (const template of ['afterdark', 'monolith', 'index', 'glitch'] as const) {
       }
     };
 
-    await panel(page, 'Appearance');
+    await panel(page, 'Design');
     await sweep();
-    await panel(page, 'Typography');
+    await panel(page, 'Links');
+    await sweep();
+    await panel(page, 'Badges');
+    await sweep();
+    await panel(page, 'Text');
     await sweep();
     await panel(page, 'Colors');
     for (const name of ['Background', 'Primary text', 'Secondary text', 'Accent', 'Borders']) {
       const field = settings.getByLabel(name, { exact: true });
-      if (name === 'Background' && template === 'afterdark') continue; // sits behind the picture, checked under Background
+      if (name === 'Background') continue; // sits behind the picture, checked under Background
       const old = await field.inputValue();
       await check(`Color: ${name}`, () => field.fill('#12ab9c'));
       await field.fill(old);
@@ -134,23 +144,60 @@ test('undo, redo, autosave and reload agree with each other', async ({ page }) =
   await expect(canvas.getByRole('heading', { level: 1 })).toHaveText('First');
 });
 
-test('switching template keeps the content, and undo brings the old design back', async ({ page }) => {
-  await login(page, await member('switch', 'index'));
+test('looks and layouts keep the content, and undo brings the old design back', async ({ page }) => {
+  await login(page, await member('switch'));
   await page.goto('/editor');
   const site = page.locator('[data-canvas] .site');
-  await page.getByLabel('Biography').fill('This sentence survives.');
-  for (const next of ['Monolith', 'Afterdark', 'Glitch']) {
-    await panel(page, 'Appearance');
-    await page.locator('[data-settings]').getByRole('button', { name: new RegExp(next) }).click();
-    await expect(site).toHaveClass(new RegExp(`t-${next.toLowerCase()}`));
+  const settings = page.locator('[data-settings]');
+  await page.getByLabel('Bio', { exact: true }).fill('This sentence survives.');
+  await panel(page, 'Design');
+  for (const [name, slug] of [['Banner', 'banner'], ['Wide', 'split'], ['No card', 'bare']] as const) {
+    await settings.getByText(name, { exact: true }).click();
+    await expect(site).toHaveClass(new RegExp(`t-${slug}`));
     await expect(site).toContainText('This sentence survives.');
   }
+  await settings.getByRole('button', { name: 'Paper' }).click();
+  await expect(site.locator('.s-back img')).toHaveAttribute('src', '/samples/fog-1.webp');
+  await expect(site).toHaveClass(/t-bare/);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(site).toHaveClass(/t-afterdark/);
+  await expect(site.locator('.s-back img')).toHaveAttribute('src', '/samples/petal-1.webp');
+  await expect(site).toContainText('This sentence survives.');
+});
+
+test('badges, Discord status and the typed bio show on the live page', async ({ page, browser }) => {
+  // The real service is not contacted: this is the shape of its answer.
+  const discord = { success: true, data: { discord_status: 'dnd', discord_user: { username: 'noor', global_name: 'Noor' }, activities: [{ type: 0, name: 'Tetris' }], spotify: null } };
+  const cors = { 'access-control-allow-origin': '*' };
+  const who = await member('extras');
+  await login(page, who);
+  await page.route('https://api.lanyard.rest/**', (r) => r.fulfill({ json: { success: false, error: { code: 'user_not_monitored' } }, headers: cors }));
+  await page.goto('/editor');
+  await page.getByLabel('Bio', { exact: true }).fill('first line\nsecond line');
+  await page.getByLabel('Discord user ID').fill('123456789012345678');
+  await expect(page.locator('[data-canvas]')).toContainText('Discord status is not available');
+  await panel(page, 'Badges');
+  await expect(page.locator('[data-canvas]').getByRole('list', { name: 'Badges' })).toContainText('Early');
+  await page.getByRole('switch', { name: 'Show Early' }).uncheck();
+  await expect(page.locator('[data-canvas]').getByRole('list', { name: 'Badges' })).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Show Early' }).check();
+  await panel(page, 'Effects');
+  await page.getByRole('group', { name: 'Bio effect' }).getByText('Typewriter').click();
+  await saved(page);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText('Your site is live at')).toBeVisible();
+
+  const visitor = await (await browser.newContext({ baseURL: 'http://127.0.0.1:3000' })).newPage();
+  await visitor.route('https://api.lanyard.rest/v1/users/123456789012345678', (r) => r.fulfill({ json: discord, headers: cors }));
+  const html = await (await visitor.goto(`/${who.username}`))!.text();
+  expect(html).toContain('second line'); // readable without scripts
+  await expect(visitor.locator('.c-discord')).toHaveText('NoorPlaying Tetris');
+  await expect(visitor.getByRole('list', { name: 'Badges' })).toContainText('Early');
+  await expect(visitor.locator('[data-typed]')).toHaveText('first line');
+  await expect(visitor.locator('[data-typed]')).toHaveText('second line', { timeout: 8000 });
 });
 
 test('sections, links and projects can be added, reordered, hidden and removed', async ({ page }) => {
-  await login(page, await member('blocks', 'index'));
+  await login(page, await member('blocks'));
   await page.goto('/editor');
   const site = page.locator('[data-canvas]');
   const settings = page.locator('[data-settings]');
@@ -168,7 +215,7 @@ test('sections, links and projects can be added, reordered, hidden and removed',
   await settings.getByRole('button', { name: 'Remove Alpha' }).click();
   await expect(site.getByRole('heading', { name: 'Alpha' })).toHaveCount(0);
 
-  await panel(page, 'Social links');
+  await panel(page, 'Links');
   await settings.getByRole('button', { name: 'Website', exact: true }).last().click();
   await settings.getByLabel('Address').fill('javascript:alert(1)');
   await expect(settings.getByRole('alert')).toBeVisible();
@@ -222,14 +269,16 @@ test('enter screen, music, view count and custom cursor work on the live page', 
   const who = await member('sound');
   await login(page, who);
   await page.goto('/editor');
-  await panel(page, 'Effects');
+  await panel(page, 'Music');
   await page.getByLabel('Audio file').setInputFiles({ name: 'track.wav', mimeType: 'audio/wav', buffer: WAV });
   await page.getByLabel('Track name').fill('Quiet');
   await page.getByRole('switch', { name: /click to enter/ }).check();
   await page.getByLabel('Text on the screen').fill('come in');
+  await panel(page, 'Effects');
   await page.getByText('Your image', { exact: true }).click();
   await page.getByLabel('Cursor image').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('[data-settings] img')).toHaveCount(1);
+  await panel(page, 'Music');
   await page.getByLabel('Audio file').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('[data-settings]').getByRole('alert')).toHaveText('Use an MP3, M4A, OGG or WAV file.');
   await saved(page);

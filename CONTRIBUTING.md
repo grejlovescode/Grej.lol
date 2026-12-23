@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. Bug reports, fixes and new templates are all welcome.
+Thank you for helping. Bug reports, fixes and new looks are all welcome.
 
 1. Open an issue first for anything bigger than a small fix, so nobody builds the same thing twice.
 2. Set the project up as described in the [README](README.md#run-it-on-your-computer).
@@ -23,7 +23,7 @@ Thank you for helping. Bug reports, fixes and new templates are all welcome.
 - **Keep it usable.** Keyboard, screen reader, small screen, reduced motion.
 - **Say it plainly.** Text in the app is short, and errors say what to do next.
 
-New design? Read [docs/TEMPLATES.md](docs/TEMPLATES.md).
+New look? Add it to `LOOKS` in `src/templates/themes.ts`.
 
 ## Security problems
 

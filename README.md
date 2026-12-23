@@ -2,25 +2,29 @@
 
 **Your space. Your identity. Your internet.**
 
-An open-source personal website builder. Claim a username, answer five questions, pick one of four designs made for your answers, change anything you like in a visual editor, and publish at `grej.lol/you`.
+One link with everything about you on it. Claim a username, make the card yours in a live editor, and publish it at `grej.lol/you`. Free and open source.
 
-![The front page: a headline next to a sample site](docs/images/landing.webp)
+![The front page: a headline next to a sample card](docs/images/landing.webp)
 
 ## What it does
 
-- **Four templates that are really different.** Afterdark puts one card over a full-screen scene. Monolith is a wall of type. Index is an editorial contents page. Glitch is a desk of windows visitors can drag around.
-- **A visual editor.** Live preview for desktop, tablet and phone, undo and redo, autosave, and a draft that stays private until you publish.
-- **Lots to change.** 18 fonts, sizes, weights and spacing, colors and palettes, image, video, gradient and pattern backgrounds, blur and overlays, snow, rain and stars, name effects, a click-to-enter screen, music, and custom cursors.
-- **Content that outlives the design.** Switch template at any time and keep every word, link and project.
-- **Public pages** with their own title, description, share image and sitemap entry.
+- **One card, four layouts.** Centered, with a cover image, wide, or no card at all. Eight looks change colors, font, background and effects in one tap.
+- **Backgrounds.** Your own image or video, a gradient, or fourteen built-in scenes, with blur, overlay, patterns, snow, rain, stars and petals.
+- **Text.** 18 fonts, sizes, weights and spacing, plus glow, shimmer and typewriter effects for the name and bio.
+- **Links.** 19 platforms, as icons or buttons, in your text color, your accent or the brand's color.
+- **Music**, with a click-to-enter screen so it can start with the first click, and custom cursors.
+- **Live Discord status**, through [Lanyard](https://github.com/Phineas/lanyard).
+- **Badges** that come from the database or a moderator. Nobody can buy one or give one to themselves.
+- **More cards** for text, projects, lists, quotes, galleries, music and video.
+- **An editor** with live preview for desktop, tablet and phone, undo, autosave, and a draft that stays private until you publish.
 - **Explore**, with search, categories, an opt-out, reports and moderation.
 - **Private statistics.** Views and clicks without cookies and without storing IP addresses.
 
-| Editor | Template on a phone |
+| Editor | On a phone |
 | --- | --- |
-| ![The editor](docs/images/editor.webp) | ![Afterdark on a phone](docs/images/phone.webp) |
+| ![The editor](docs/images/editor.webp) | ![A card on a phone](docs/images/phone.webp) |
 
-The people in the sample sites are invented, and the app labels them as samples.
+The people on the sample cards are invented, and the app labels them as samples.
 
 ## Built with
 
@@ -57,7 +61,6 @@ Open <http://127.0.0.1:3000>. Confirmation emails do not leave your machine: rea
 - [Architecture](docs/ARCHITECTURE.md): how the pieces fit, and why
 - [Database](docs/DATABASE.md): tables, access rules, migrations, moderators
 - [Deployment](docs/DEPLOYMENT.md): putting it on your own server
-- [Templates](docs/TEMPLATES.md): adding a fifth design
 - [Contributing](CONTRIBUTING.md)
 
 The static portfolio that lived in this repository before is kept, unchanged, in [`legacy/portfolio`](legacy/portfolio).

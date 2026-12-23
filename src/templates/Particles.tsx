@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 
-type Kind = 'snow' | 'rain' | 'stars';
-const DENSITY: Record<Kind, number> = { snow: 1 / 9000, rain: 1 / 7000, stars: 1 / 5000 };
+export type Kind = 'snow' | 'rain' | 'stars' | 'petals';
+const DENSITY: Record<Kind, number> = { snow: 1 / 9000, rain: 1 / 7000, stars: 1 / 5000, petals: 1 / 26000 };
 
-/** Snow, rain or stars on one small canvas. Paused off screen and drawn once for reduced motion. */
+/** Snow, rain, stars or petals on one small canvas. Paused off screen and drawn once for reduced motion. */
 export function Particles({ kind, still }: { kind: Kind; still: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -32,6 +32,14 @@ export function Particles({ kind, still }: { kind: Kind; still: boolean }) {
           d.y += dt * (22 + 46 * d.z); d.x += dt * Math.sin(time / 1700 + d.p) * 14;
           g.globalAlpha = depth * 0.75;
           g.beginPath(); g.arc(d.x, d.y, 1 + d.z * 2, 0, 7); g.fill();
+        } else if (kind === 'petals') {
+          const size = 5 + 7 * d.z;
+          d.y += dt * (26 + 40 * d.z); d.x += dt * (16 + Math.sin(time / 1500 + d.p) * 26);
+          if (d.x > w + 20) d.x = -20;
+          g.globalAlpha = depth * 0.85;
+          g.save(); g.translate(d.x, d.y); g.rotate(time / 1900 + d.p); g.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(time / 1300 + d.p * 2)));
+          g.beginPath(); g.moveTo(-size, 0); g.quadraticCurveTo(-size * 0.2, -size, size, -size * 0.22); g.lineTo(size * 0.72, 0); g.lineTo(size, size * 0.22); g.quadraticCurveTo(-size * 0.2, size, -size, 0); g.fill();
+          g.restore();
         } else {
           d.y += dt * (620 + 520 * d.z); d.x -= dt * (620 + 520 * d.z) * 0.12;
           g.globalAlpha = depth * 0.3; g.lineWidth = 1;
@@ -58,5 +66,5 @@ export function Particles({ kind, still }: { kind: Kind; still: boolean }) {
     return () => { cancelAnimationFrame(frame); size.disconnect(); seen.disconnect(); };
   }, [kind, still]);
 
-  return <canvas ref={ref} data-particles={kind} style={{ color: 'var(--text)' }} />;
+  return <canvas ref={ref} data-particles={kind} style={{ color: kind === 'petals' ? 'var(--accent)' : 'var(--text)' }} />;
 }

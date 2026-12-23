@@ -3,7 +3,7 @@ import { admin, expect, login, member, test } from './helpers';
 const baseURL = 'http://127.0.0.1:3000';
 
 test('explore lists, searches and filters, and owners can opt out', async ({ page }) => {
-  const who = await member('findme', 'glitch');
+  const who = await member('findme');
   await login(page, who);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText('Live and up to date')).toBeVisible();
@@ -12,10 +12,8 @@ test('explore lists, searches and filters, and owners can opt out', async ({ pag
   await page.getByRole('searchbox').fill(who.username);
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(card).toBeVisible();
-  await page.getByRole('link', { name: 'Glitch' }).click();
-  await expect(page).toHaveURL(/template=glitch/);
-  await expect(card).toBeVisible();
-  await page.getByRole('link', { name: 'Index' }).click();
+  await page.getByRole('link', { name: 'Gamer' }).click();
+  await expect(page).toHaveURL(/category=gamer/);
   await expect(page.getByText('No published site matches that.')).toBeVisible();
 
   await page.goto('/dashboard/settings');
@@ -51,6 +49,12 @@ test('a visitor reports a site, and a moderator suspends it', async ({ page, bro
   await desk.goto('/moderation');
   const report = desk.getByRole('listitem').filter({ hasText: owner.username }).first();
   await expect(report).toContainText('Pretends to be someone else.');
+  await desk.getByLabel('Username').fill(owner.username);
+  await desk.getByLabel('Action').selectOption('grant:hunter');
+  await desk.getByRole('button', { name: 'Apply' }).click();
+  await expect(desk.getByText('now has the Bug hunter badge.')).toBeVisible();
+  await visitor.goto(`/${owner.username}`);
+  await expect(visitor.getByRole('list', { name: 'Badges' })).toContainText('Bug hunter');
   await report.getByRole('button', { name: 'Suspend site' }).click();
   await expect.poll(async () => (await visitor.goto(`/${owner.username}`))!.status()).toBe(404);
   await page.goto('/dashboard');
@@ -66,7 +70,7 @@ for (const [device, viewport] of [['a phone', { width: 360, height: 740 }], ['a 
     await login(page, who);
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
     await expect(page.getByText('Live and up to date')).toBeVisible();
-    for (const path of ['/', '/templates', '/templates/monolith', '/templates/index', '/templates/glitch', '/templates/afterdark', '/explore', '/report', '/dashboard', '/dashboard/links', '/dashboard/projects', '/dashboard/templates', '/dashboard/settings', '/editor', '/preview', '/onboarding', `/${who.username}`]) {
+    for (const path of ['/', '/explore', '/report', '/dashboard', '/dashboard/settings', '/editor', '/preview', `/${who.username}`]) {
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
     }

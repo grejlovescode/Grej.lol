@@ -4,11 +4,11 @@ import { ViewsChart } from '@/components/dashboard/ViewsChart';
 import { ShareLink } from '@/components/ShareLink';
 import { SitePreview } from '@/components/SitePreview';
 import { ButtonLink } from '@/components/ui/Button';
-import { getAnalytics, requireSite } from '@/lib/data/account';
+import { getAnalytics, getMeta, requireSite } from '@/lib/data/account';
 import { siteHost } from '@/lib/env';
 
 export default async function Page() {
-  const [account, analytics] = await Promise.all([requireSite(), getAnalytics(30)]);
+  const [account, analytics, meta] = await Promise.all([requireSite(), getAnalytics(30), getMeta()]);
   const { username, published, publishedRevision, revision, suspended, site } = account;
   const upToDate = publishedRevision === revision;
   const live = published && !suspended;
@@ -17,7 +17,7 @@ export default async function Page() {
     <div className="grid gap-20">
       <section className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1.35fr_1fr]">
         <Link href="/editor" aria-label="Open your site in the editor" className="group block bg-coal">
-          <SitePreview site={site} views={analytics.total} style={{ aspectRatio: '16 / 10' }} className="transition-opacity group-hover:opacity-85" />
+          <SitePreview site={site} meta={meta} style={{ aspectRatio: '16 / 10' }} className="transition-opacity group-hover:opacity-85" />
         </Link>
         <div>
           <p className="flex items-center gap-2.5 text-[15px] text-smoke">
@@ -27,7 +27,7 @@ export default async function Page() {
           <h1 className="display mt-4 mb-6 text-[clamp(32px,3.6vw,52px)] break-words">{site.profile.displayName || username}</h1>
           <ShareLink host={siteHost} username={username} live={live} />
           <div className="mt-8 flex flex-wrap gap-2.5">
-            <ButtonLink href="/editor" look={live && upToDate ? 'primary' : 'solid'}>Edit site</ButtonLink>
+            <ButtonLink href="/editor" look={live && upToDate ? 'primary' : 'solid'}>Customize</ButtonLink>
             <PublishControls live={published} upToDate={upToDate} suspended={suspended} />
             <ButtonLink href="/preview" target="_blank" look="plain">Preview</ButtonLink>
           </div>

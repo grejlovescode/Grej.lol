@@ -6,13 +6,13 @@ Three migrations in `supabase/migrations` create everything: tables, functions, 
 
 | Table | Holds | Who can read it |
 | --- | --- | --- |
-| `profiles` | Username, name, bio, chosen template, revision, status | Owner |
+| `profiles` | Username, name, bio, number, layout, revision, status | Owner |
 | `profile_themes` | Colors, typography, background, effects, layout | Owner |
 | `social_links`, `projects`, `profile_sections` | Content, in order | Owner |
-| `onboarding` | Answers to the five questions | Owner |
+| `profile_badges` | Who has which badge | Everyone, through `get_public_site()` |
 | `published_sites` | The public snapshot of each site | Everyone, if the owner allows discovery. Otherwise only by address, through `get_public_site()` |
 | `analytics` | Views and clicks | Owner, as totals, through `site_analytics()` |
-| `templates` | The catalogue | Everyone |
+| `templates` | The four card layouts | Everyone |
 | `reports` | Reports from visitors | Moderators, through `moderation_queue()` |
 | `moderators`, `reserved_usernames` | Lists you manage yourself | Nobody through the API |
 
@@ -24,9 +24,9 @@ Uploads go to the public `media` bucket, in a folder named after the profile. Ow
 | --- | --- |
 | `save_site(doc, revision)` | Stores the whole draft at once, or refuses with `GR004` if it changed elsewhere |
 | `publish_site()`, `unpublish_site()` | Writes or removes the snapshot |
-| `get_public_site(username)` | One published site and its view count |
+| `get_public_site(username)` | One published site, its view count and its badges |
 | `track_event(...)` | Counts a view or click, once per visitor per 30 minutes |
-| `moderate_site(username, action)` | Suspend, lift, feature, dismiss. Moderators only |
+| `moderate_site(username, action)` | Suspend, lift, feature, dismiss, `grant:<badge>`, `revoke:<badge>`. Moderators only |
 | `delete_my_account()` | Removes the account and everything attached to it |
 
 ## Set up a hosted project
@@ -68,8 +68,9 @@ update public.profiles set username = 'grej' where username = 'current-name';
 -- Reserve another name.
 insert into public.reserved_usernames (name) values ('some-name');
 
--- Take a template off the menu. Existing sites keep it.
-update public.templates set enabled = false where slug = 'glitch';
+-- Give someone a badge. Moderators can also do this on the Moderation page.
+insert into public.profile_badges (profile_id, badge)
+select id, 'staff' from public.profiles where username = 'some-name';
 ```
 
 After changing a username this way, the owner should press Publish once, so the new address appears at once.

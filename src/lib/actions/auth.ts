@@ -32,7 +32,7 @@ export async function register(_: unknown, form: FormData): Promise<Result<{ ema
   const parsed = z.object({ email, password }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Check the form.');
   const name = String(form.get('username') ?? '');
-  const next = `/onboarding${name ? `?username=${encodeURIComponent(name)}` : ''}`;
+  const next = `/claim${name ? `?username=${encodeURIComponent(name)}` : ''}`;
   const supabase = await userClient();
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,

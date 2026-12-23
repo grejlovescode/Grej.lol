@@ -15,15 +15,14 @@ browser ── Next.js (Node) ── Supabase API ── Postgres
 | `src/lib/site` | The shape of a site: options, zod schema, types, link rules, safe parsing |
 | `src/lib/actions` | Everything that writes: server actions for accounts, sites, moderation |
 | `src/lib/data` | Everything that reads: `account.ts` for the owner, `public.ts` for visitors |
-| `src/lib/onboarding.ts` | The five questions, the recommendation scores, the starter site |
-| `src/templates` | The rendering engine and the four templates |
+| `src/templates` | The card, its four layouts, the looks and the effects |
 | `src/components` | The interface of the app itself |
 | `src/proxy.ts` | Refreshes sessions and sends strangers away from private pages |
 | `supabase` | Migrations, email templates, local settings |
 
 ## One renderer
 
-`SiteRenderer` draws a `SiteDoc` everywhere: the public page, the editor canvas, and every thumbnail. Templates size themselves with container queries, so a 390-pixel box looks exactly like a phone. What you see in the editor is not an imitation of the page. It is the page.
+`SiteRenderer` draws a `SiteDoc` everywhere: the public page, the editor canvas, and every thumbnail. The card sizes itself with container queries, so a 390-pixel box looks exactly like a phone. What you see in the editor is not an imitation of the page. It is the page.
 
 `mode` decides how alive it is: `live` for visitors, `edit` on the canvas, `still` for thumbnails, which have no motion and no links.
 
@@ -49,9 +48,19 @@ The editor holds the whole draft in memory with an undo history. 0.9 seconds aft
 
 A view stores the site, the time, and a hash of address and browser with a random salt. The salt lives in memory and is replaced every day, so the hash cannot be traced back or followed from one day to the next. The address itself is never stored.
 
-## Recommendations
+## Looks and layouts
 
-`recommend()` adds up points per template for the aesthetic (which counts most), atmosphere, goal and identity, and picks a palette to match. The same answers always give the same result. It returns the best four, so it keeps working when there are more templates.
+A layout (called `template` in the database) decides how the card is arranged. A look is a set of colors, font, background and effects. Both are plain data in `src/templates/themes.ts`. To add a look, add an entry to `LOOKS`. A test checks that its text is readable and its picture exists.
+
+The built-in scenes are drawn by `scripts/render-samples.mjs`, so there is no stock art to license.
+
+## Badges
+
+`profile_badges` can only be written by a trigger (Early, for the first 1,000 accounts) or by a moderator. Featured follows the featured flag. Owners can hide a badge, which is a normal setting. Badges are read live, not copied into the snapshot, so a change shows within a minute.
+
+## Discord status
+
+The visitor's browser asks `api.lanyard.rest` for the owner's status every 30 seconds, only on pages where the owner turned it on. That service sees the visitor's IP address, as any website would. The owner has to join its Discord server first. If it does not answer, the card shows nothing.
 
 ## Paid plans, one day
 

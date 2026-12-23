@@ -1,7 +1,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
-import { answersSchema, DEFAULT_ANSWERS, type Answers } from '../onboarding';
+import { toBadges, type SiteMeta } from '../site/badges';
 import type { Category } from '../site/options';
 import { parseSite } from '../site/parse';
 import type { SiteDoc } from '../site/types';
@@ -9,6 +9,7 @@ import { userClient } from '../supabase/server';
 
 export type Account = {
   profileId: string;
+  uid: number;
   username: string;
   category: Category;
   discoverable: boolean;
@@ -28,7 +29,7 @@ export const requireUser = cache(async () => {
   return { id: data.user.id, email: data.user.email ?? '', newEmail: data.user.new_email ?? null, wantedUsername: String(data.user.user_metadata.wanted_username ?? '') };
 });
 
-const COLUMNS = `id, username, display_name, bio, status, location, avatar_url, cover_url, category, selected_template, discoverable,
+const COLUMNS = `id, uid, username, display_name, bio, status, location, avatar_url, cover_url, category, selected_template, discoverable,
   revision, published, published_revision, suspended_at,
   profile_themes (colors, typography, background, effects, layout_configuration),
   social_links (id, platform, label, url, visible, display_order),
@@ -48,6 +49,7 @@ export const getAccount = cache(async (): Promise<Account | null> => {
   const theme = [p.profile_themes].flat()[0];
   return {
     profileId: p.id,
+    uid: p.uid,
     username: p.username,
     category: p.category as Category,
     discoverable: p.discoverable,
@@ -73,19 +75,11 @@ export const getAccount = cache(async (): Promise<Account | null> => {
   };
 });
 
-/** For pages that need a finished site. Anyone still setting up goes back to where they left off. */
+/** For pages that need a finished site. Anyone without a username yet goes to claim one. */
 export async function requireSite(): Promise<Account> {
   const account = await getAccount();
-  if (!account) redirect('/onboarding');
-  if (!account.hasSite) redirect('/onboarding/templates');
+  if (!account?.hasSite) redirect('/claim');
   return account;
-}
-
-export async function getAnswers(): Promise<Answers> {
-  const user = await requireUser();
-  const supabase = await userClient();
-  const { data } = await supabase.from('onboarding').select('answers').eq('user_id', user.id).maybeSingle();
-  return answersSchema.safeParse(data?.answers).data ?? DEFAULT_ANSWERS;
 }
 
 export async function isModerator(): Promise<boolean> {
@@ -107,6 +101,13 @@ export async function getAnalytics(days = 30): Promise<Analytics> {
   const { data, error } = await supabase.rpc('site_analytics', { p_days: days });
   if (error) throw new Error(`Could not load analytics: ${error.message}`);
   return data as Analytics;
+}
+
+/** What visitors see next to the site: views, number and badges. */
+export async function getMeta(): Promise<SiteMeta> {
+  const supabase = await userClient();
+  const [account, { total }, badges] = await Promise.all([requireSite(), getAnalytics(1), supabase.rpc('my_badges')]);
+  return { views: total, uid: account.uid, badges: toBadges(badges.data) };
 }
 
 export type Report = {

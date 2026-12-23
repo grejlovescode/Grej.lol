@@ -1,18 +1,16 @@
 'use client';
 
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { SiteMeta } from '@/lib/site/badges';
 import { inkOn } from '@/lib/site/color';
 import { FONTS } from '@/lib/site/options';
 import type { SiteDoc } from '@/lib/site/types';
+import { Card } from './Card';
 import { AudioPlayer, EnterScreen } from './Entry';
-import { Particles } from './Particles';
-import { COMPONENTS } from './registry';
+import { Particles, type Kind } from './Particles';
 import { StillContext } from './shared';
 import './site.css';
-import './monolith/monolith.css';
-import './afterdark/afterdark.css';
-import './index/index.css';
-import './glitch/glitch.css';
+import './card.css';
 
 type Props = {
   site: SiteDoc;
@@ -20,8 +18,9 @@ type Props = {
   mode?: 'live' | 'edit' | 'still';
   /** Height of one screen, as CSS. Previews pass the height of the device they imitate. */
   screen?: string;
-  views?: number;
+  meta?: SiteMeta;
 };
+const NO_META: SiteMeta = { views: 0, uid: 0, badges: [] };
 
 function variables(site: SiteDoc, screen: string): CSSProperties {
   const { colors, typography: t, background: b, layout } = site.theme;
@@ -38,11 +37,12 @@ function variables(site: SiteDoc, screen: string): CSSProperties {
     '--co': `${layout.cardOpacity * 100}%`, '--cb': `${layout.cardBlur}px`, '--cr': `${layout.cardRadius}px`, '--cw': `${layout.cardWidth}px`,
     ...(site.theme.effects.cursor === 'custom' && site.theme.effects.cursorUrl
       ? { cursor: `url("${encodeURI(site.theme.effects.cursorUrl).replace(/["'()\\]/g, '')}") 4 4, auto` } : {}),
+    '--as': `${layout.avatarSize}px`, '--ar': `${layout.avatarRadius}%`,
     '--screen': screen,
   } as CSSProperties;
 }
 
-const isParticles = (v: string): v is 'snow' | 'rain' | 'stars' => v === 'snow' || v === 'rain' || v === 'stars';
+const isParticles = (v: string): v is Kind => ['snow', 'rain', 'stars', 'petals'].includes(v);
 
 function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
   const { background: b, effects } = site.theme;
@@ -65,9 +65,8 @@ function Backdrop({ site, still }: { site: SiteDoc; still: boolean }) {
  * Draws a site. Layout responds to the width of this element, not the window,
  * so the same code is exact on the public page, in the editor and in thumbnails.
  */
-export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', screen = '100svh', views = 0 }: Props) {
+export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', screen = '100svh', meta = NO_META }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const Template = COMPONENTS[site.template];
   const { effects, layout } = site.theme;
   const still = mode === 'still';
   const [entered, setEntered] = useState(false);
@@ -109,13 +108,13 @@ export const SiteRenderer = memo(function SiteRenderer({ site, mode = 'live', sc
 
   return (
     <div
-      ref={root} className={`site t-${site.template}`} style={variables(site, screen)} data-mode={mode} data-variant={layout.variant}
+      ref={root} className={`site t-${site.template}`} style={variables(site, screen)} data-mode={mode}
       data-align={layout.align} data-hover={effects.hover} data-entrance={still ? 'none' : effects.entrance} data-cursor={effects.cursor} data-gate={gate || undefined}
       data-case={site.theme.typography.headingCase}
     >
       <Backdrop site={site} still={still} />
       <StillContext value={still}>
-        <div className="s-page" inert={gate || undefined}><Template site={site} editing={mode === 'edit'} inert={mode !== 'live'} views={views} /></div>
+        <div className="s-page" inert={gate || undefined}><Card site={site} editing={mode === 'edit'} inert={mode !== 'live'} meta={meta} /></div>
       </StillContext>
       {mode === 'live' && effects.audioUrl && <AudioPlayer key={effects.audioUrl} src={effects.audioUrl} title={effects.audioTitle} volume={effects.volume} play={entered} />}
       {gate && <EnterScreen text={effects.enterText} onEnter={() => setEntered(true)} />}

@@ -63,6 +63,26 @@ end $$;
 create trigger profiles_guard before insert or update on public.profiles
   for each row execute function public.profiles_guard();
 
+-- The first 1,000 people get a badge for being here.
+create function public.profiles_early_badge() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.uid <= 1000 then insert into public.profile_badges (profile_id, badge) values (new.id, 'early'); end if;
+  return new;
+end $$;
+create trigger profiles_early_badge after insert on public.profiles
+  for each row execute function public.profiles_early_badge();
+
+create function public.badges_of(p_id uuid) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(b), '{}') from (
+    select badge as b from public.profile_badges where profile_id = p_id
+    union all select 'featured' from public.profiles where id = p_id and featured
+  ) x
+$$;
+create function public.my_badges() returns text[]
+language sql stable security definer set search_path = '' as $$ select public.badges_of(public.my_profile_id()) $$;
+
 -- Username, discovery and moderation changes apply to the live site at once.
 create function public.profiles_sync_published() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -219,10 +239,11 @@ end $$;
 -- Works for sites that opted out of discovery: you need to know the address.
 
 create function public.get_public_site(p_username text)
-returns table (username text, category text, discoverable boolean, snapshot jsonb, published_at timestamptz, updated_at timestamptz, views bigint)
+returns table (username text, category text, discoverable boolean, snapshot jsonb, published_at timestamptz, updated_at timestamptz, views bigint, uid bigint, badges text[])
 language sql stable security definer set search_path = '' as $$
   select s.username, s.category, s.discoverable, s.snapshot, s.published_at, s.updated_at,
-    (select count(*) from public.analytics a where a.profile_id = s.profile_id and a.event_type = 'view')
+    (select count(*) from public.analytics a where a.profile_id = s.profile_id and a.event_type = 'view'),
+    (select p.uid from public.profiles p where p.id = s.profile_id), public.badges_of(s.profile_id)
   from public.published_sites s
   where s.username = lower(p_username) and not s.suspended
 $$;
@@ -300,7 +321,7 @@ $$;
 
 create function public.moderate_site(p_username text, p_action text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_id uuid;
+declare v_id uuid; v_badge text := split_part(p_action, ':', 2);
 begin
   if not (select public.is_moderator()) then
     raise exception 'Moderators only.' using errcode = '42501';
@@ -308,7 +329,9 @@ begin
   select id into v_id from public.profiles where username = lower(p_username);
   if v_id is null then raise exception 'No such user.' using errcode = 'GR003'; end if;
 
-  case p_action
+  case split_part(p_action, ':', 1)
+    when 'grant'     then insert into public.profile_badges (profile_id, badge) values (v_id, v_badge) on conflict do nothing;
+    when 'revoke'    then delete from public.profile_badges where profile_id = v_id and badge = v_badge;
     when 'suspend'   then update public.profiles set suspended_at = now() where id = v_id;
                           update public.reports set status = 'resolved', resolved_by = auth.uid(), resolved_at = now()
                             where profile_id = v_id and status = 'open';

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [['/dashboard', 'Overview'], ['/dashboard/links', 'Links'], ['/dashboard/projects', 'Projects'], ['/dashboard/templates', 'Templates'], ['/dashboard/settings', 'Settings']] as const;
+const LINKS = [['/dashboard', 'Overview'], ['/editor', 'Customize'], ['/dashboard/settings', 'Settings']] as const;
 
 export function DashboardNav({ moderator }: { moderator: boolean }) {
   const path = usePathname();

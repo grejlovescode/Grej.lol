@@ -7,6 +7,7 @@ import { allow, clientIp } from '../rate-limit';
 import { dbError, fail, ok, type Result } from '../result';
 import { publicClient, userClient } from '../supabase/server';
 import { usernameSchema } from '../username';
+import { BADGES, type Badge } from '../site/badges';
 import { REASONS, type Reason } from '../reports';
 
 const reportSchema = z.object({
@@ -25,9 +26,10 @@ export async function reportSite(_: unknown, form: FormData): Promise<Result> {
 }
 
 const ACTIONS = ['suspend', 'unsuspend', 'feature', 'unfeature', 'dismiss'] as const;
+const GRANTS = (Object.keys(BADGES) as Badge[]).filter((b) => b !== 'featured').flatMap((b) => [`grant:${b}`, `revoke:${b}`] as const);
 
 export async function moderate(_: unknown, form: FormData): Promise<Result<string>> {
-  const parsed = z.object({ username: usernameSchema, action: z.enum(ACTIONS) }).safeParse(Object.fromEntries(form));
+  const parsed = z.object({ username: usernameSchema, action: z.enum([...ACTIONS, ...GRANTS]) }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail('Enter a valid username.');
   const supabase = await userClient();
   // The database checks that the caller is a moderator.
@@ -37,5 +39,8 @@ export async function moderate(_: unknown, form: FormData): Promise<Result<strin
   revalidatePath('/');
   revalidatePath('/moderation');
   const done = { suspend: 'is suspended', unsuspend: 'is live again', feature: 'is featured', unfeature: 'is no longer featured', dismiss: 'has no open reports' };
-  return ok(`${parsed.data.username} ${done[parsed.data.action]}.`);
+  const { username, action } = parsed.data;
+  if (action in done) return ok(`${username} ${done[action as keyof typeof done]}.`);
+  const [verb, badge] = action.split(':') as ['grant' | 'revoke', Badge];
+  return ok(`${username} ${verb === 'grant' ? 'now has' : 'no longer has'} the ${BADGES[badge].name} badge.`);
 }
