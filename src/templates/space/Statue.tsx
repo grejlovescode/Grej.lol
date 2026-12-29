@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { preload } from 'react-dom';
 import type { Tint } from './statueScene';
+
+const FILES = ['statue.gltf', 'statue.bin', 'stone.webp', 'normal.webp', 'surface.webp'];
 
 /**
  * A stone figure the camera moves around while the visitor scrolls. The picture underneath is the same
@@ -13,20 +16,22 @@ export function Statue({ to, accent, speed, still }: Tint & { speed: number; sti
   const live = useRef({ to, accent, speed });
   const [ready, setReady] = useState<'intro' | 'plain'>();
   useEffect(() => { live.current = { to, accent, speed }; });
+  // Asked for in the page itself, so the model is on its way before any script runs and the intro is not missed.
+  if (!still) for (const file of FILES) preload(`/samples/statue/${file}`, { as: 'fetch', crossOrigin: 'anonymous', media: '(prefers-reduced-motion: no-preference)' });
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || still || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const root = canvas.closest<HTMLElement>('.site');
-    const asked = performance.now();
     let gone = false, stop = () => {};
     import('./statueScene').then(({ openStatue }) => (gone ? null : openStatue(canvas))).then((scene) => {
       if (!scene) return;
       if (gone) return scene.close();
       let ratio = Math.min(devicePixelRatio, 1.75), frame = 0, last = 0, time = 14, slow = 0;
       const view = { x: 0, y: 0, beat: 0, scroll: 0, intro: Infinity };
-      // card.css shows the page after five seconds without a statue. Past that, or further down the page, an intro would only interrupt.
-      const opens = root?.dataset.mode === 'live' && scrollY < 40 && performance.now() - asked < 4500;
+      // card.css holds the name back for a while. Once it is showing, or further down the page, an intro would only interrupt.
+      const name = root?.dataset.mode === 'live' && root.querySelector('.c-name');
+      const opens = !!name && scrollY < 40 && getComputedStyle(name).opacity === '0';
       if (opens) view.intro = 0;
       const size = () => scene.resize(canvas.offsetWidth, canvas.offsetHeight, ratio);
       const loop = (now: number) => {

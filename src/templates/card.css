@@ -191,12 +191,12 @@
 /* Parallax: scrolling drives everything, each part at its own speed. Without support, the usual entrance plays. */
 @media (prefers-reduced-motion: no-preference) {
   /* The statue opens the page in the dark, then the name lands and the details follow (times match statueScene.ts).
-     Until the statue has loaded everything waits, five seconds at most. */
+     Until the statue has loaded everything waits, six seconds at most. */
   .t-poster[data-mode='live'] { --name-in: c-arrive 1.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; --rest-in: c-show 0s; }
-  .t-poster[data-mode='live']:has(.s-statue) { --name-in: c-wait 5s backwards; --rest-in: c-wait 5s backwards; }
+  .t-poster[data-mode='live']:has(.s-statue) { --name-in: c-wait 6.5s backwards; --rest-in: c-wait 6.5s backwards; }
   .t-poster[data-mode='live']:has(.s-statue[data-ready='intro']) { --name-in: c-arrive 1.8s 2.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; --rest-in: c-show 1.2s 3.6s ease-out backwards; }
   .t-poster[data-mode='live']:has(.s-statue[data-ready='plain']) { --name-in: c-show 0s; --rest-in: c-show 0s; }
-  .t-poster[data-mode='live'] .s-statue:not([data-ready]) > img { animation: c-wait 5s backwards; }
+  .t-poster[data-mode='live'] .s-statue:not([data-ready]) > img { animation: c-wait 6.5s backwards; }
   .t-poster[data-mode='live'] .c-name { animation: var(--name-in); }
   .t-poster[data-mode='live'] :is(.c-bio, .c-typed, .c-facts, .c-foot, .c-discord, .c-buttons, .c-icons, .s-volume) { animation: var(--rest-in); }
   .t-poster[data-gate] .c-name { animation-play-state: paused; }
