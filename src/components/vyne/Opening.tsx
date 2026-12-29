@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { PlatformIcon } from '@/templates/PlatformIcon';
 
 // Runs before the first paint, so somebody who has seen the opening, or follows a link to a part of the page, never sees it flash by.
 const SEEN = `try{if(sessionStorage.vyne||location.hash)document.head.insertAdjacentHTML('beforeend','<style>.vyne{--after:0s!important}.opening{display:none!important}</style>')}catch{}`;
@@ -21,7 +22,7 @@ export function Opening() {
               const a = (i + 0.5) / SLICES * Math.PI * 2;
               return <i key={i} style={{ clipPath: `polygon(50% 50%, ${rim(i / SLICES)}, ${rim((i + 1) / SLICES)})`, '--x': Math.sin(a).toFixed(3), '--y': (-Math.cos(a)).toFixed(3), '--r': `${(i * 137) % 360 - 180}deg` } as CSSProperties} />;
             })}
-            <svg className="face" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" /><path d="M7 11a5.2 5.2 0 0 1 9.4-2M17 13a5.2 5.2 0 0 1-9.4 2M16.8 6.4V9.2H14M7.2 17.6v-2.8H10" /></svg>
+            <div className="face"><PlatformIcon platform="spotify" /></div>
             <svg className="hand" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.8 3.7 7-2.7 1.4-3.6-7.1L4 20.3z" /></svg>
           </div>
         </div>
