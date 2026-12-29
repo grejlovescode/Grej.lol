@@ -2,7 +2,7 @@
 .vyne {
   --tint: #bcd5ff; --body: #315ee2; --shade: #0b1336;
   --quiet: rgb(255 255 255 / .76); --glass: rgb(10 10 14 / .6); --edge: rgb(255 255 255 / .12);
-  --side: max(20px, (100vw - 1240px) / 2); --spring: cubic-bezier(.16, 1, .3, 1);
+  --side: max(20px, (100vw - 1240px) / 2); --spring: cubic-bezier(.16, 1, .3, 1); --after: 2.3s;
   position: relative; isolation: isolate; overflow-x: clip;
   background: #0e0e12; color: #f3f1ec; font: 17px/1.55 var(--font-instrument-sans), system-ui, sans-serif;
 
@@ -29,12 +29,31 @@
   .top nav a:not(.btn) { padding: 10px 14px; color: var(--quiet); }
   .top nav a:not(.btn):hover { color: #fff; }
 
+  /* the opening: a question, a pile of payments, and a disc that breaks the sheet open */
+  .opening { position: fixed; inset: 0; z-index: 100; overflow: clip; color: #131317; animation: vyne-gone 3.4s step-end forwards; }
+  &.opened .opening { display: none; }
+  .sheet { position: absolute; inset: 0; background: #f2f0f6; -webkit-mask: radial-gradient(circle at 50% 60%, transparent var(--hole), #000 calc(var(--hole) + 1px)); mask: radial-gradient(circle at 50% 60%, transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: vyne-hole .85s cubic-bezier(.5, 0, .3, 1) 2.2s forwards; }
+  .act { position: absolute; inset: 0; animation: vyne-shake .38s linear 1.55s, vyne-shake .5s linear 2.2s; }
+  .act p { position: absolute; inset: 17% 20px auto; margin: 0 auto; max-width: 9em; font-size: clamp(46px, 9vw, 128px); font-weight: 640; line-height: 1; letter-spacing: -.045em; text-align: center; animation: vyne-burst .4s ease-in 2.2s forwards; }
+  .act p span span { display: inline-block; animation: vyne-in .7s var(--spring) calc(.1s + var(--i) * 110ms) backwards; }
+  .slips { position: absolute; left: 50%; top: 60%; }
+  .slips div { position: absolute; display: flex; justify-content: space-between; gap: 20px; width: min(440px, 84vw); margin: -34px 0 0 max(-220px, -42vw); padding: 21px 24px; border-radius: 16px; background: #fff; box-shadow: 0 16px 40px rgb(30 20 60 / .16); font-size: 17px; white-space: nowrap; rotate: calc((var(--i) - 1) * 2deg); translate: 0 calc((var(--i) - 1) * 62px); animation: vyne-slip .5s var(--spring) calc(.55s + var(--i) * 170ms) backwards, vyne-burst .35s ease-in 2.2s forwards; }
+  .slips b { color: #b3261e; font-weight: 600; }
+  .coin { --size: clamp(150px, 24vmin, 230px); position: absolute; left: calc(50% - var(--size) / 2); top: calc(60% - var(--size) / 2); width: var(--size); height: var(--size); animation: vyne-drag .85s cubic-bezier(.6, 0, .2, 1) .75s backwards; }
+  .coin i { position: absolute; inset: 0; border-radius: 50%; background: #1fc95b; opacity: 0; animation: vyne-shard 1.05s cubic-bezier(.12, .7, .3, 1) 2.2s; }
+  .face { position: absolute; inset: 0; fill: #1fc95b; filter: drop-shadow(0 22px 34px rgb(10 90 40 / .35)); animation: vyne-swell .45s ease-in 1.76s, vyne-gone 2.2s step-end forwards; }
+  .face path { fill: none; stroke: #0c1a11; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .hand { position: absolute; left: 62%; top: 62%; width: 34%; fill: #111; stroke: #fff; stroke-width: 1.3; animation: vyne-burst .3s ease-in 1.75s forwards; }
+  .ring { position: absolute; left: 50%; top: 60%; width: 40vmax; height: 40vmax; margin: -20vmax; border: 5px solid #1fc95b; border-radius: 50%; opacity: 0; animation: vyne-ring .9s ease-out 2.2s; }
+  .opening button { position: absolute; right: 20px; bottom: 20px; padding: 11px 18px; border-radius: 12px; background: rgb(19 19 23 / .09); font-weight: 550; animation: vyne-gone 2.2s step-end forwards; }
+
   /* first screen; it does not wait for scripts */
   .hero { display: grid; grid-template-rows: auto auto auto 1fr auto; justify-items: center; min-height: 100svh; padding-block: clamp(96px, 14vh, 150px) 22px; text-align: center; overflow: clip; }
   h1 { max-width: 16ch; font-size: clamp(38px, min(5.8vw, 8.4vh), 76px); }
   .hero > p { max-width: 52ch; margin-top: 18px; color: var(--quiet); text-wrap: pretty; }
-  .hero .w { display: inline-block; animation: vyne-in .9s var(--spring) calc(var(--i) * 70ms) backwards; }
-  .hero > p, .go { animation: vyne-in .9s var(--spring) .55s backwards; }
+  .hero .w { display: inline-block; animation: vyne-in .9s var(--spring) calc(var(--after) + var(--i) * 70ms) backwards; }
+  .hero > p, .go { animation: vyne-in .9s var(--spring) calc(var(--after) + .55s) backwards; }
+  &.opened { --after: 0s; }
   .go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
   .wheel { position: relative; width: 100%; min-height: clamp(250px, 38vh, 430px); perspective: 1100px; cursor: grab; touch-action: pan-y; user-select: none; }
   .wheel:active { cursor: grabbing; }
@@ -183,8 +202,18 @@
     .eq [role='slider'] { font-size: 13px; }
   }
   @media (max-width: 380px) { .top nav a:first-child { display: none; } }
-  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .opening { display: none; } *, ::before, ::after { animation: none !important; transition: none !important; } }
 }
 @keyframes vyne-in { from { opacity: 0; filter: blur(14px); transform: translateY(.5em); } }
 @keyframes vyne-blink { to { opacity: 0; } }
 @keyframes vyne-draw { from { stroke-dashoffset: .85; } to { stroke-dashoffset: 0; } }
+@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes vyne-gone { to { visibility: hidden; } }
+@keyframes vyne-hole { to { --hole: 130vmax; } }
+@keyframes vyne-shake { 0%, 100% { transform: none; } 15% { transform: translate(-9px, 7px); } 35% { transform: translate(8px, -6px); } 55% { transform: translate(-5px, -4px); } 75% { transform: translate(3px, 3px); } }
+@keyframes vyne-burst { to { opacity: 0; filter: blur(10px); scale: 1.35; } }
+@keyframes vyne-slip { from { opacity: 0; transform: translateY(-90px) scale(1.25); } }
+@keyframes vyne-drag { from { transform: translate(75vw, -45vh) rotate(50deg) scale(.7); } }
+@keyframes vyne-swell { 30% { transform: scale(.9); } 100% { transform: scale(1.16); } }
+@keyframes vyne-shard { from { opacity: 1; transform: scale(1.16); } 70% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--x) * 62vmax), calc(var(--y) * 62vmax)) rotate(var(--r)) scale(.7); } }
+@keyframes vyne-ring { from { opacity: .9; transform: scale(.2); } to { opacity: 0; transform: scale(3); } }

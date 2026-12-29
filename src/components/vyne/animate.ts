@@ -16,6 +16,21 @@ export function start(root: HTMLElement): () => void {
   const stop = new AbortController(), { signal } = stop;
   const observers: { disconnect(): void }[] = [];
 
+  // ---- the opening plays once per visit; any wheel, key or tap skips it
+  let curtain = 0; // seconds until the first screen can be seen
+  {
+    const opening = one('.opening');
+    const open = () => { curtain = 0; root.classList.add('opened'); try { sessionStorage.vyne = '1'; } catch { /* storage is off: it plays again next time */ } };
+    let seen = still || location.hash !== '';
+    try { seen ||= Boolean(sessionStorage.vyne); } catch { /* as above */ }
+    if (seen || getComputedStyle(opening).display === 'none') open();
+    else {
+      curtain = Math.max(0, 2.2 - Number(opening.getAnimations()[0]?.currentTime ?? 0) / 1000);
+      opening.addEventListener('animationend', (e) => { if (e.target === opening) open(); }, { signal });
+      for (const way of ['wheel', 'keydown', 'pointerdown']) addEventListener(way, open, { signal, once: true });
+    }
+  }
+
   // ---- colour: the page wears the song of whatever is in the middle of the screen
   const back = glow(one<HTMLCanvasElement>('.sea'));
   let worn: Song | null = null, clock = 30;
@@ -66,7 +81,7 @@ export function start(root: HTMLElement): () => void {
     for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { grip = null; }, { signal });
 
     function draw(_: number, dt: number) {
-      arrived = Math.min(1, arrived + dt / 1.7);
+      if (curtain > 0) curtain -= dt; else arrived = Math.min(1, arrived + dt / 1.7);
       if (target !== null) { angle += (target - angle) * (1 - Math.exp(-dt * 8)); if (Math.abs(target - angle) < 0.002) target = null; }
       else if (grip === null) { angle += (speed - 0.15) * dt; speed *= Math.exp(-dt * 4); }
       const spread = 1 - (1 - arrived) ** 4, wide = Math.min(el.clientWidth * 0.46, 660) * spread, tall = el.clientHeight;

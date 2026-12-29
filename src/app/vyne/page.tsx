@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { DOWNLOADS } from '@/components/vyne/downloads';
 import { Motion } from '@/components/vyne/Motion';
+import { Opening } from '@/components/vyne/Opening';
 import '@/components/vyne/vyne.css';
 
 const description = 'YouTube Music, SoundCloud and your own files in one player for Windows and Android. Its colours and motion come from the song that’s playing.';
@@ -31,6 +32,7 @@ const PLATFORMS = [
 export default function Page() {
   return (
     <div className="vyne" id="top">
+      <Opening />
       <Motion />
       <canvas className="sea" width={192} height={120} aria-hidden="true" />
       <header className="top">
