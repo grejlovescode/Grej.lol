@@ -5,7 +5,7 @@ import { songs, verses, type Song } from './songs';
 
 type Scene = { el: Element; draw(t: number, dt: number): void };
 /** Which song each recording plays, from which second. */
-const HEARD = { wide: [[4.4, 2], [0.9, 1], [0, 2]], narrow: [[9.7, 3], [6.5, 2], [0.9, 1], [0, 2]] } as const;
+const HEARD = { wide: [[4.6, 2], [1, 1], [0, 2]], narrow: [[10.3, 3], [6.2, 2], [1, 1], [0, 2]] } as const;
 
 const row = ({ title, artist, cover }: Song, note = '') => `<div class="song"><img src="${cover}" alt="" width="60" height="60"><p><b>${title}</b><span>${artist}</span></p><em>${note}</em></div>`;
 
@@ -56,7 +56,7 @@ export function start(root: HTMLElement): () => void {
   // ---- the wheel of covers
   function wheel(): Scene {
     const el = one('.wheel'), label = one('.now'), step = Math.PI * 2 / songs.length;
-    let angle = -5 * step, speed = 0, target: number | null = null, grip: number | null = null, moved = 0, arrived = still ? 1 : 0, front = -1;
+    let angle = -2 * step, speed = 0, target: number | null = null, grip: number | null = null, moved = 0, arrived = still ? 1 : 0, front = -1;
     const cards = songs.map((song, i) => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -189,7 +189,7 @@ export function start(root: HTMLElement): () => void {
   // ---- playlists travel along threads into one list
   function playlists(): Scene {
     const el = one('.bring'), canvas = one<HTMLCanvasElement>('.bring canvas'), list = one('.bring .list'), services = [...el.querySelectorAll('li')];
-    list.innerHTML = '<b>Night drive</b>' + [3, 4, 7, 8, 9].map((i) => row(songs[i]!)).join('');
+    list.innerHTML = '<b>Night drive</b>' + [3, 4, 5, 6, 7].map((i) => row(songs[i]!)).join('');
     return { el, draw(t) {
       const { pen } = blank(canvas), box = el.getBoundingClientRect(), into = list.getBoundingClientRect();
       services.forEach((service, i) => {
@@ -213,7 +213,7 @@ export function start(root: HTMLElement): () => void {
     const el = one('.both'), time = one('.both time'), slots = [...el.querySelectorAll('[data-slot]')], bars = [...el.querySelectorAll<HTMLElement>('.run i')], EACH = 7;
     let shown: Song | null = null;
     return { el, draw(t) {
-      const song = songs[[5, 2, 9][Math.floor(t / EACH) % 3]!]!;
+      const song = songs[[5, 2, 6][Math.floor(t / EACH) % 3]!]!;
       if (song !== shown) { shown = song; slots.forEach((slot) => { slot.innerHTML = row(song); }); if (el.contains(here) || here.contains(el)) wear(song); }
       bars.forEach((bar) => { bar.style.transform = `scaleX(${0.2 + (t % EACH) / EACH * 0.7})`; });
       time.textContent = new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });

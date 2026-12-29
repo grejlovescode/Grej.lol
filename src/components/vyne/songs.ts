@@ -1,23 +1,19 @@
-/** Invented songs, with their covers in public/vyne/covers. Colours: shade, body, light. */
+/** The songs on the page, with their covers in public/vyne/covers. Colours: shade, body, light. */
 export type Song = { title: string; artist: string; cover: string; colours: [string, string, string] };
 
 const rows: [string, string, string, string, string][] = [
-  ['Paper Lanterns', 'Oda Vale', '#051a1f', '#12808a', '#c4efe3'],
-  ['Low Tide', 'Marrow & Finch', '#140b28', '#6a3fcc', '#f0aecb'],
-  ['Everything You Left in the Kitchen', 'The Quiet Hours', '#1f0c0a', '#c2452c', '#ffc692'],
-  ['Neon Orchard', 'Kiva', '#121217', '#5d6274', '#e9e8f1'],
-  ['Glass', 'Ines Okoro', '#081811', '#27754f', '#d5e8a6'],
-  ['Second Sun', 'Halden', '#210b08', '#cb442b', '#ffc186'],
-  ['Slow Motion Rain', 'Tomas Reyne', '#1c0818', '#ad2a6d', '#ffb8a3'],
-  ['Velvet Static', 'Night Bureau', '#1e0d0a', '#bd4a30', '#ffcb9b'],
-  ['Honey', 'June Adair', '#0b1336', '#315ee2', '#bcd5ff'],
-  ['Run the Coast', 'Pale Riders Club', '#131318', '#626678', '#e6e6f0'],
-  ['Moth', 'Sable', '#160c2b', '#7044d0', '#eeb2ce'],
-  ['Tangerine', 'Lio Marsh', '#0a1232', '#2c5ae0', '#b6d1ff'],
+  ['I Wanna Be Yours', 'Arctic Monkeys', '#0a1130', '#2f5bea', '#b9d4ff'],
+  ['Killswitch Lullaby', 'Flawed Mangoes', '#160d2b', '#7650b4', '#e6c4f2'],
+  ['Snowman', 'Sia', '#1f0608', '#c4202e', '#ffb9a6'],
+  ['Cornfield Chase', 'Hans Zimmer', '#0a1218', '#4b7389', '#dbe8ee'],
+  ['Shogeki', 'Yuko Ando', '#1d1005', '#c07c14', '#ffe08a'],
+  ['mosi mosi?', '楽音', '#101014', '#5b5f70', '#eceaf2'],
+  ['lovely (with Khalid)', 'Billie Eilish, Khalid', '#17140c', '#8c8260', '#f2ecd6'],
+  ['Dandelions', 'Ruth B.', '#121217', '#5d6274', '#e9e8f1'],
 ];
 export const songs: Song[] = rows.map(([title, artist, ...colours], i) => ({ title, artist, cover: `/vyne/covers/${i}.webp`, colours }));
 
-/** What the lyrics scene sings. */
+/** What the lyrics scene sings. Our own words: real lyrics belong to their writers. */
 export const verses = [
   'Leave the porch light burning low', 'I still know the long way home', 'Turn it up before we go', 'Every road is half a song',
   'Sing the part that you got wrong', 'Nobody minds, just sing along', 'Rain on the window keeping time', 'Your half of the chorus, mine', 'Play it again from the first line',

@@ -61,7 +61,7 @@ export default function Page() {
         </section>
 
         <section className="stage" id="app">
-          <div className="say"><h2 data-say><Words>Every song repaints it</Words></h2><p>This is VYNE, recorded as it plays. The songs in the video are invented, and this page takes its colours from them too.</p></div>
+          <div className="say"><h2 data-say><Words>Every song repaints it</Words></h2><p>This is VYNE, recorded as it plays. This page takes its colours from the same songs.</p></div>
           <div className="window">
             <video muted loop playsInline preload="none" aria-label="VYNE playing songs while its colours change with each one">
               <source src="/vyne/phone.mp4" type="video/mp4" media="(max-width: 700px)" />
@@ -82,14 +82,14 @@ export default function Page() {
             <div className="say"><h2 data-say><Words>Lyrics that keep time</Words></h2><p>Words light up as they’re sung. Click any line in the app to jump to that moment.</p></div>
             <div className="words" aria-hidden="true"><div /></div>
           </section>
-          <section className="pair full" data-song="11">
+          <section className="pair full" data-song="4">
             <div className="say"><h2 data-say><Words>Pull the sound into shape</Words></h2><p>Ten bands, speed, reverb, a sleep timer and one-tap presets. Press play, then drag the curve.</p></div>
             <div className="sound">
               <div className="tools"><button type="button" className="play" aria-label="Play the sample"><PlayIcon /></button><div className="presets" role="group" aria-label="Presets" /></div>
               <div className="eq"><canvas aria-hidden="true" /></div>
             </div>
           </section>
-          <section className="pair" data-song="8">
+          <section className="pair" data-song="6">
             <div className="say"><h2 data-say><Words>Bring your playlists with you</Words></h2><p>Paste a link from any of these six services. VYNE reads the list and finds each song.</p></div>
             <div className="bring"><canvas aria-hidden="true" /><ul>{SERVICES.map((s) => <li key={s}>{s}</li>)}</ul><div className="list" aria-hidden="true" /></div>
           </section>
@@ -108,7 +108,7 @@ export default function Page() {
           </section>
         </div>
 
-        <section className="get" id="download" data-song="6">
+        <section className="get" id="download" data-song="2">
           <svg className="vee" viewBox="96 130 320 262" aria-hidden="true"><path className="stroke" pathLength="1" d={V} /></svg>
           <h2 data-say><Words>Get VYNE</Words></h2>
           <div className="kinds">
@@ -125,7 +125,7 @@ export default function Page() {
       <footer>
         <p>Made by <Link href="/">GREJ</Link></p>
         <nav aria-label="Footer"><a href="https://discord.com/users/1268142845785800707">Discord</a><a href="https://www.instagram.com/grejisafk/">Instagram</a><a href="https://guns.lol/grej">guns.lol</a></nav>
-        <p className="legal">VYNE isn’t made or approved by YouTube, SoundCloud or the other services named here. It plays their music without their official players, which their terms may not allow. Lyrics come from LRCLIB. © 2026 GREJ. All rights reserved.</p>
+        <p className="legal">VYNE isn’t made or approved by YouTube, SoundCloud or the other services named here. It plays their music without their official players, which their terms may not allow. Lyrics come from LRCLIB. Songs, covers and names belong to their owners. © 2026 GREJ. All rights reserved.</p>
       </footer>
     </div>
   );
