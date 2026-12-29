@@ -152,7 +152,25 @@
 .t-poster[data-align='center'] .c-stage > section .c-inside { margin-inline: auto; }
 .t-poster[data-align='right'] .c-stage > section .c-inside { margin-left: auto; }
 .site.t-poster .c-card h2 { font-size: calc(var(--hs) * clamp(34px, 5cqi, 60px)); margin-bottom: 20px; }
-.site.t-poster .c-project h3 { font-size: calc(var(--hs) * clamp(24px, 2.4cqi, 30px)); }
+/* the body font: names in capitals are hard to read in blackletter */
+.site.t-poster .c-project h3 { font: 600 calc(var(--hs) * clamp(21px, 2.1cqi, 27px)) / 1.25 var(--body); letter-spacing: -0.02em; }
+.t-poster .c-projects { gap: 0; }
+.t-poster .c-project { position: relative; padding: 15px 4px; margin: 0; border-radius: 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); transition: opacity 0.3s; }
+.t-poster .c-project::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: right; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.t-poster .c-project > * { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s; }
+.t-poster .c-project img { width: 116px; height: 64px; border-radius: 4px; }
+.t-poster .c-card .s-list > div { align-items: baseline; padding: 15px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+.t-poster .s-list dt { font-size: clamp(20px, 2.1cqi, 27px); font-weight: 600; letter-spacing: -0.02em; }
+.t-poster a.c-project:focus-visible::after { transform: none; transform-origin: left; }
+@media (hover: hover) {
+  .t-poster a.c-project:hover { background: none; }
+  .t-poster a.c-project:hover::after { transform: none; transform-origin: left; }
+  .t-poster a.c-project:hover > * { transform: translateX(12px); }
+  .t-poster a.c-project:hover > svg { transform: translate(3px, -3px) scale(1.25); color: var(--accent); }
+  .t-poster .c-projects:has(a:hover) a:not(:hover) { opacity: 0.4; }
+  .t-poster .c-buttons a { transition: background 0.3s, border-color 0.3s; }
+  .t-poster .c-buttons a:hover { background: color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
+}
 .t-poster .c-k-quote blockquote { font-size: calc(var(--hs) * clamp(34px, 5cqi, 60px)); line-height: 1.1; }
 /* without sections there is still a screen to scroll, so the background gets its moment */
 .t-poster .c-stage:not(:has(> section))::after { content: ''; height: var(--screen); }
@@ -169,6 +187,45 @@
   }
 }
 @keyframes c-closer { to { transform: scale(1.45); } }
+
+/* Parallax: scrolling drives everything, each part at its own speed. Without support, the usual entrance plays. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The statue opens the page in the dark, then the name lands and the details follow (times match statueScene.ts).
+     Until the statue has loaded everything waits, five seconds at most. */
+  .t-poster[data-mode='live'] { --name-in: c-arrive 1.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; --rest-in: c-show 0s; }
+  .t-poster[data-mode='live']:has(.s-statue) { --name-in: c-wait 5s backwards; --rest-in: c-wait 5s backwards; }
+  .t-poster[data-mode='live']:has(.s-statue[data-ready='intro']) { --name-in: c-arrive 1.8s 2.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; --rest-in: c-show 1.2s 3.6s ease-out backwards; }
+  .t-poster[data-mode='live']:has(.s-statue[data-ready='plain']) { --name-in: c-show 0s; --rest-in: c-show 0s; }
+  .t-poster[data-mode='live'] .s-statue:not([data-ready]) > img { animation: c-wait 5s backwards; }
+  .t-poster[data-mode='live'] .c-name { animation: var(--name-in); }
+  .t-poster[data-mode='live'] :is(.c-bio, .c-typed, .c-facts, .c-foot, .c-discord, .c-buttons, .c-icons, .s-volume) { animation: var(--rest-in); }
+  .t-poster[data-gate] .c-name { animation-play-state: paused; }
+  .t-poster[data-mode='live'] h1 { translate: calc(var(--sx, 0) * -14px) calc(var(--sy, 0) * -8px); }
+  @supports (animation-timeline: view()) {
+    .t-poster[data-mode='live'] .c-main { view-timeline: --first block; }
+    .t-poster[data-mode='live'] .c-main h1 { animation: c-sink linear forwards; animation-timeline: --first; animation-range: exit 0% exit 90%; }
+    .t-poster[data-mode='live'] .c-main :is(.c-badges, .c-bio, .c-typed, .c-facts, .c-foot, .c-discord, .c-buttons, .c-icons) { animation: var(--rest-in), c-leave linear forwards; animation-timeline: auto, --first; animation-range: normal, exit 0% exit 55%; }
+    @container (min-width: 700px) {
+      .t-poster[data-mode='live'] .c-main .c-bio { --far: -190px; }
+      .t-poster[data-mode='live'] .c-main .c-discord { --far: -270px; }
+    }
+    .t-poster[data-mode='live'] .c-stage > section { view-timeline: --here block; animation: none !important; perspective: 900px; }
+    .t-poster[data-mode='live'] .c-stage > section .c-inside { animation: c-leave linear forwards; animation-timeline: --here; animation-range: exit 5% exit 75%; }
+    .t-poster[data-mode='live'] .c-stage > section h2 { animation: c-slide linear backwards; animation-timeline: --here; animation-range: entry 15% entry 85%; }
+    .t-poster[data-mode='live'] .c-stage > section :is(.c-projects > li, .s-list > div, .s-prose > p, .s-quote, .s-gallery > img, .s-embed) { transform-origin: 0 100%; animation: c-rise linear backwards; animation-timeline: --here; animation-range: entry calc(20% + var(--n, 0) * 6%) entry calc(68% + var(--n, 0) * 6%); }
+    .t-poster .c-stage > section :nth-child(2) { --n: 1; }
+    .t-poster .c-stage > section :nth-child(3) { --n: 2; }
+    .t-poster .c-stage > section :nth-child(4) { --n: 3; }
+    .t-poster .c-stage > section :nth-child(n + 5) { --n: 4; }
+  }
+}
+@keyframes c-wait { from, 99% { opacity: 0; } }
+@keyframes c-show { from { opacity: 0; } }
+@keyframes c-arrive { from { opacity: 0; transform: scale(1.9); filter: blur(22px); } }
+@keyframes c-sink { to { opacity: 0; transform: translateY(44svh) scale(1.45); } }
+@keyframes c-leave { to { opacity: 0; transform: translateY(var(--far, -120px)); } }
+@keyframes c-slide { from { opacity: 0; transform: translateX(-22cqi); } }
+@keyframes c-rise { from { opacity: 0; transform: translateY(calc(110px + var(--n, 0) * 45px)) rotateX(-50deg); } }
 
 @container (max-width: 720px) {
   .t-poster .c-main .c-inside { grid-template: 'face links' auto 'name name' 1fr 'bio bio' auto 'facts facts' auto 'discord discord' auto 'foot foot' auto / auto 1fr; }

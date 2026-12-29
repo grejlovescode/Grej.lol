@@ -5,7 +5,12 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export type Tint = { to: string; accent: string };
-type View = { x: number; y: number; beat: number; scroll: number };
+/** intro: seconds since the opening began. Infinity skips it. */
+type View = { x: number; y: number; beat: number; scroll: number; intro: number };
+
+/** The opening: close to the veiled face, looking up. The lights catch behind it, and the camera falls back as the name lands. */
+const OPENING = { from: [0.42, 1.24, 0.98], at: [0.02, 1.46, 0.14] } as const;
+const ramp = (t: number, start: number, end: number) => { const p = Math.min(1, Math.max(0, (t - start) / (end - start))); return p * p * (3 - 2 * p); };
 
 /** Where the camera stands and looks for each screen of scrolling. After the last one it starts over. */
 const SHOTS: { from: [number, number, number]; at: [number, number, number]; key: number; rim: number }[] = [
@@ -96,7 +101,7 @@ export async function openStatue(canvas: HTMLCanvasElement) {
     embers.frustumCulled = false;
     scene.add(embers);
 
-    const from = new Vector3(), at = new Vector3(), a = new Vector3(), b = new Vector3();
+    const from = new Vector3(), at = new Vector3(), a = new Vector3(), b = new Vector3(), c = new Vector3();
     let width = 1, height = 1;
     return {
       resize(w: number, h: number, ratio: number) {
@@ -105,7 +110,7 @@ export async function openStatue(canvas: HTMLCanvasElement) {
         renderer.setSize(width, height, false);
         embers.material.uniforms.size!.value = height * ratio * 0.055;
       },
-      draw({ to, accent }: Tint, time: number, { x, y, beat, scroll }: View) {
+      draw({ to, accent }: Tint, time: number, { x, y, beat, scroll, intro }: View) {
         color.set(accent);
         for (const light of [key, crown, fill, ...rims]) light.color.copy(color);
         key.color.lerp(WARM, 0.1);
@@ -121,6 +126,14 @@ export async function openStatue(canvas: HTMLCanvasElement) {
         // Round the statue, never through it: the distance changes evenly while the direction turns.
         const far = (shot: typeof one) => Math.hypot(...shot.from.map((v, i) => v - shot.at[i]!));
         a.copy(from).sub(at).setLength(far(one) * (1 - e) + far(two) * e);
+        const back = ramp(intro, 1.5, 4.4);
+        if (back < 1) {
+          // The same way round as between two screens.
+          const wide = a.length();
+          const near = b.fromArray(OPENING.from).sub(c.fromArray(OPENING.at)).length();
+          a.normalize().lerp(b.normalize(), 1 - back).setLength(near + (wide - near) * back * back);
+          at.lerp(c, 1 - back);
+        }
         a.applyAxisAngle(camera.up, x * 0.13 + Math.sin(time * 0.17) * 0.03);
         a.y += y * 0.1;
         camera.position.copy(at).add(a);
@@ -134,12 +147,19 @@ export async function openStatue(canvas: HTMLCanvasElement) {
         camera.setViewOffset(width, height, -aside * width, 0, width, height);
 
         const flicker = 1 + Math.sin(time * 7.3) * 0.015 + Math.sin(time * 3.1) * 0.03 + beat * 0.5;
-        key.intensity = 150 * flicker * (one.key + (two.key - one.key) * e);
-        rims.forEach((light, i) => { light.intensity = [150, 110][i]! * flicker * (one.rim + (two.rim - one.rim) * e); });
+        // Behind the statue first, stuttering like a bulb, then the front, then a flash with the name.
+        const catching = intro < 1.5 ? ramp(intro, 0.2, 1.4) * (0.55 + 0.45 * Math.sign(Math.sin(intro * 31) + Math.sin(intro * 47))) : 1;
+        const front = ramp(intro, 1.4, 3);
+        const flash = intro > 2.5 ? 1.6 * Math.exp((2.5 - intro) * 3) : 0;
+        crown.intensity = 90 * catching * (1 + flash);
+        fill.intensity = 7 * front;
+        ambient.intensity = 0.09 * front;
+        key.intensity = front * (1 + flash) * 150 * flicker * (one.key + (two.key - one.key) * e);
+        rims.forEach((light, i) => { light.intensity = catching * (1 + flash) * [150, 110][i]! * flicker * (one.rim + (two.rim - one.rim) * e); });
         beam.material.uniforms.time!.value = embers.material.uniforms.time!.value = time;
-        beam.material.uniforms.power!.value = 0.3 + beat * 0.35;
+        beam.material.uniforms.power!.value = (0.3 + beat * 0.35 + flash * 0.25) * catching;
         embers.material.uniforms.rise!.value = scroll;
-        embers.material.uniforms.power!.value = 0.9 + beat;
+        embers.material.uniforms.power!.value = (0.9 + beat + flash) * ramp(intro, 0.4, 2.4);
         renderer.render(scene, camera);
       },
       close() {

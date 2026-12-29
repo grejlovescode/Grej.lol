@@ -55,9 +55,11 @@ export function Player({ effects, play }: { effects: Effects; play: boolean }) {
   useEffect(() => { if (audio.current) audio.current.volume = level; }, [level, plain]);
   useEffect(() => { if (shuffle) setTimeout(() => setOrder(mix(tracks.length))); }, [shuffle, tracks.length]);
   useEffect(() => { if (play) start(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Without a play button in sight, the first click or key anywhere starts the music. The control itself has its own say.
+  // Without a play button in sight, the music starts by itself. Most browsers refuse that on a first visit, so the first
+  // click or key anywhere starts it too. The control itself has its own say.
   useEffect(() => {
     if (showPlayer) return;
+    start();
     const first = (e: Event) => {
       if (box.current?.contains(e.target as Node)) return done();
       start();

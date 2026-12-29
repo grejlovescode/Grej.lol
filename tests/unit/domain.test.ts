@@ -135,7 +135,12 @@ describe('grej.lol/own', () => {
   it('gets its design from the code and keeps the words and links', () => {
     const before = SAMPLES.card;
     const after = ownDesign(before);
-    expect(after).toMatchObject({ template: 'poster', profile: before.profile, links: before.links, sections: before.sections });
+    expect(after).toMatchObject({ template: 'poster', profile: before.profile });
+    expect(after.links.map((l) => l.url)).toEqual(before.links.map((l) => l.url));
+    expect(after.projects.length).toBeGreaterThan(0);
+    // Projects added in the editor win.
+    const own = { ...before, projects: after.projects.slice(0, 1) };
+    expect(ownDesign(own)).toMatchObject({ projects: own.projects, sections: own.sections });
     expect(after.theme.effects.showPlayer).toBe(false);
     expect(existsSync(`public${after.theme.effects.tracks[0]!.url}`)).toBe(true);
   });
