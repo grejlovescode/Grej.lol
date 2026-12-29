@@ -80,6 +80,8 @@ export const effectsSchema = z.object({
   /** The card and 3D backgrounds move with the bass. */
   pulse: z.boolean(),
   volume: num(0, 1),
+  /** Off: visitors only get a volume control, and never see what is playing. */
+  showPlayer: z.boolean(),
 });
 
 export const layoutSchema = z.object({

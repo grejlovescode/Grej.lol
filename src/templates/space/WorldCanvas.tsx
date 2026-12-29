@@ -2,11 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import type { World } from '@/lib/site/options';
-import { SHADERS } from './worlds';
+import { SHADERS, type Drawn } from './worlds';
+import { Statue } from './Statue';
 
 type Props = { world: World; from: string; to: string; accent: string; speed: number; still: boolean };
 type Uniforms = Record<'R' | 'M' | 'T' | 'P' | 'A' | 'B' | 'C', WebGLUniformLocation | null>;
-type Stage = { canvas: HTMLCanvasElement; gl: WebGLRenderingContext; programs: Map<World, { program: WebGLProgram; at: Uniforms }> };
+type Stage = { canvas: HTMLCanvasElement; gl: WebGLRenderingContext; programs: Map<Drawn, { program: WebGLProgram; at: Uniforms }> };
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 1.35) as [number, number, number];
 
@@ -20,7 +21,7 @@ function open(canvas: HTMLCanvasElement): Stage | null {
   return { canvas, gl, programs: new Map() };
 }
 
-function draw({ gl, canvas, programs }: Stage, p: Omit<Props, 'speed' | 'still'>, time: number, mouse: [number, number], beat: number): boolean {
+function draw({ gl, canvas, programs }: Stage, p: Omit<Props, 'speed' | 'still'> & { world: Drawn }, time: number, mouse: [number, number], beat: number): boolean {
   let entry = programs.get(p.world);
   if (!entry) {
     const program = gl.createProgram();
@@ -62,7 +63,11 @@ let shared: Stage | null | undefined;
  * devices, and holds one frame for thumbnails and for people who asked for less motion.
  * Without WebGL the gradient underneath stays visible.
  */
-export function WorldCanvas({ world, from, to, accent, speed, still }: Props) {
+export function WorldCanvas({ world, ...rest }: Props) {
+  return world === 'statue' ? <Statue to={rest.to} accent={rest.accent} speed={rest.speed} still={rest.still} /> : <Shader world={world} {...rest} />;
+}
+
+function Shader({ world, from, to, accent, speed, still }: Props & { world: Drawn }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef({ world, from, to, accent, speed });
   useEffect(() => { live.current = { world, from, to, accent, speed }; });

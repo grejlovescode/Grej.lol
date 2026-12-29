@@ -17,7 +17,10 @@ vec3 finish(vec3 c,vec2 f){c=c/(1.+.28*c);c+=(h1(f+fract(T))-.5)*.022;return max
 `;
 const main = (body: string) => `${HEAD}${body}`;
 
-export const SHADERS: Record<World, string> = {
+/** The statue is a real model and draws itself (Statue.tsx). */
+export type Drawn = Exclude<World, 'statue'>;
+
+export const SHADERS: Record<Drawn, string> = {
   // Heavy cloth, folding over itself.
   silk: main(`float H(vec2 p){float t=T*.16;for(int i=1;i<5;i++){float k=float(i);p+=vec2(.62/k*sin(k*p.y*1.35+t+k*.7),.50/k*cos(k*p.x*1.15-t*.8+k*1.9));}return sin(p.x*1.5+p.y*1.1)*.55+sin(p.y*2.1-p.x*.6+t)*.22;}
 void main(){vec2 u=(gl_FragCoord.xy*2.-R)/R.y;u=rot(.35)*u*1.05+M*.12;float e=.012;float h=H(u);vec3 n=normalize(vec3(h-H(u+vec2(e,0)),h-H(u+vec2(0,e)),e*1.25));

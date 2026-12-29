@@ -59,7 +59,7 @@ function Saved({ edit }: { edit: Edit }) {
           <i className="size-3.5 rounded-full" style={{ background: look.theme.colors.accent }} />
         </span>
         <span className="flex-1 text-[15px]">{LAYOUTS[look.template].name}</span>
-        <Button size="sm" onClick={() => edit((d) => ({ ...d, template: look.template, theme: { ...look.theme, effects: { ...look.theme.effects, tracks: d.theme.effects.tracks, enter: d.theme.effects.enter, enterText: d.theme.effects.enterText, volume: d.theme.effects.volume, discordId: d.theme.effects.discordId }, typography: { ...look.theme.typography, customFonts: d.theme.typography.customFonts } } }))}>Use it</Button>
+        <Button size="sm" onClick={() => edit((d) => ({ ...d, template: look.template, theme: { ...look.theme, effects: { ...look.theme.effects, tracks: d.theme.effects.tracks, enter: d.theme.effects.enter, enterText: d.theme.effects.enterText, volume: d.theme.effects.volume, showPlayer: d.theme.effects.showPlayer, discordId: d.theme.effects.discordId }, typography: { ...look.theme.typography, customFonts: d.theme.typography.customFonts } } }))}>Use it</Button>
       </div>
     </Group>
   );
@@ -93,7 +93,7 @@ export function DesignPanel(props: PanelProps) {
         <RangeField label="Spacing" min={0.5} max={1.8} step={0.05} value={layout.spacing} format={percent} onChange={(spacing) => set({ spacing })} />
       </Group>
       <Group title="Card">
-        {doc.template !== 'bare' ? (
+        {doc.template !== 'bare' && doc.template !== 'poster' ? (
           <>
             <RangeField label="Opacity" min={0} max={1} step={0.05} value={layout.cardOpacity} format={percent} onChange={(cardOpacity) => set({ cardOpacity })} />
             <RangeField label="Blur behind" min={0} max={40} step={1} value={layout.cardBlur} format={px} onChange={(cardBlur) => set({ cardBlur })} />
@@ -102,7 +102,7 @@ export function DesignPanel(props: PanelProps) {
         <RangeField label="Rounded corners" min={0} max={40} step={1} value={layout.cardRadius} format={px} onChange={(cardRadius) => set({ cardRadius })} />
         <RangeField label="Width" min={320} max={900} step={10} value={layout.cardWidth} format={px} onChange={(cardWidth) => set({ cardWidth })} />
       </Group>
-      <Group title="3D">
+      {doc.template !== 'poster' && <Group title="3D">
         <RangeField label="Movement" min={0} max={2} step={0.1} value={layout.motion} format={(v) => (v === 0 ? 'Off' : percent(v))} onChange={(motion) => set({ motion })} />
         <RangeField label="Depth" min={0} max={1.5} step={0.1} value={layout.depth} format={(v) => (v === 0 ? 'Flat' : percent(v))} onChange={(depth) => set({ depth })} />
         {doc.template !== 'bare' && (
@@ -112,7 +112,7 @@ export function DesignPanel(props: PanelProps) {
           </>
         )}
         <p className="text-sm text-smoke">The page turns with the mouse. On Android phones it turns with the phone, and elsewhere it sways on its own.</p>
-      </Group>
+      </Group>}
       <Group title="Avatar">
         <Switch label="Show avatar" checked={layout.showAvatar} onChange={(showAvatar) => set({ showAvatar })} />
         {layout.showAvatar && (
@@ -397,8 +397,9 @@ export function MusicPanel(props: PanelProps) {
           <>
             {e.tracks.length > 1 && <Switch label="Shuffle" checked={e.shuffle} onChange={(shuffle) => set({ shuffle })} />}
             <Switch label="Move with the beat" checked={e.pulse} onChange={(pulse) => set({ pulse })} hint="The card and 3D worlds follow the bass. See it in Preview." />
+            <Switch label="Show the player" checked={e.showPlayer} onChange={(showPlayer) => set({ showPlayer })} hint="Off: visitors only get a volume control, and the song stays unnamed." />
             <RangeField label="Starting volume" min={0} max={1} step={0.05} value={e.volume} format={percent} onChange={(volume) => set({ volume })} />
-            {!e.enter && <p className="text-sm text-smoke">Browsers block sound until someone clicks. Turn on the enter screen, or visitors press play themselves.</p>}
+            {!e.enter && <p className="text-sm text-smoke">Browsers block sound until someone clicks. {e.showPlayer ? 'Turn on the enter screen, or visitors press play themselves.' : 'Your music starts with the first click anywhere on the page.'}</p>}
           </>
         )}
       </Group>

@@ -125,6 +125,7 @@ describe('stored data', () => {
     expect(site.theme.colors.background).toBe(defaultTheme('card').colors.background);
     expect(site.theme.colors.text).toBe('#123456');
     expect(site.theme.typography.bodySize).toBe(15);
+    expect(site.theme.effects.showPlayer, 'pages saved before the setting existed keep their player').toBe(true);
     expect(site.links).toEqual([]);
   });
 });

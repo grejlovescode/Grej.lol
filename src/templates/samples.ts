@@ -65,4 +65,9 @@ export const SAMPLES: Record<TemplateSlug, SiteDoc> = {
       { id: id(31), visible: true, type: 'text', config: { title: 'How I record', body: 'Two microphones, one jacket, no editing.' } },
     ],
   },
+  poster: {
+    profile: { displayName: 'Orla', bio: 'Woodcuts of saints who never existed.', status: 'carving the ninth', location: 'Ghent', avatarUrl: art('smoke-face'), coverUrl: '' },
+    template: 'poster', theme: world(theme('poster', 'gothic'), 'statue'),
+    links: links(['instagram', ''], ['website', 'Prints'], ['email', '']), projects: [], sections: [],
+  },
 };

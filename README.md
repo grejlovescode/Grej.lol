@@ -8,10 +8,10 @@ One link with everything about you on it. Claim a username, make the card yours 
 
 ## What it does
 
-- **Seven layouts, all in 3D.** A card of thick glass, with a cover, wide, or none at all. A **prism** that gives every section a side of its own, an **orbit** of links around the avatar, and a **tunnel** of cards. Set the depth, the thickness and the finish.
-- **Looks.** Eight of them change colors, font, background and effects in one tap. *Surprise me* mixes a new design every time.
-- **Backgrounds.** Your own images as a slideshow, your own video, fourteen built-in scenes, or six moving 3D worlds in your colors, with blur, overlay, patterns, snow, rain, stars and petals.
-- **Text.** Upload your own fonts or use one of 18, with sizes, weights and spacing, plus glow, shimmer and typewriter effects for the name and bio.
+- **Eight layouts, all in 3D.** A card of thick glass, with a cover, wide, or none at all. A **prism** that gives every section a side of its own, an **orbit** of links around the avatar, a **tunnel** of cards, and a **poster** with your name across the whole screen. Set the depth, the thickness and the finish.
+- **Looks.** Nine of them change colors, font, background and effects in one tap. *Surprise me* mixes a new design every time.
+- **Backgrounds.** Your own images as a slideshow, your own video, fourteen built-in scenes, or seven moving 3D worlds in your colors, with blur, overlay, patterns, snow, rain, stars and petals.
+- **Text.** Upload your own fonts or use one of 19, with sizes, weights and spacing, plus glow, shimmer and typewriter effects for the name and bio.
 - **Links.** 19 platforms, as icons or buttons, in your text color, your accent or the brand's color.
 - **Music.** Up to 20 songs with covers, shuffle and a playlist. The card and the 3D world move with the bass. A click-to-enter screen lets it start with the first click.
 - **Discord.** Connect your account and show your live activity: the game with its art and time, or the song with its progress. Activity comes through [Lanyard](https://github.com/Phineas/lanyard), or through [your own bot](bot/README.md), written in Python.
@@ -69,4 +69,4 @@ The static portfolio that lived in this repository before is kept, unchanged, in
 
 ## License
 
-[MIT](LICENSE). Platform icons are from [Simple Icons](https://simpleicons.org) (CC0). Fonts are under the SIL Open Font License.
+[MIT](LICENSE). Platform icons are from [Simple Icons](https://simpleicons.org) (CC0). Fonts are under the SIL Open Font License. The statue is [Gothic Statue](https://polyhaven.com/a/gothic_statue) by Benny Weimer, Poly Haven (CC0).

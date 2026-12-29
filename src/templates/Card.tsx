@@ -41,7 +41,7 @@ export function Card({ site, editing, meta, focus }: CardProps) {
   const still = links.slice(orbiting.length);
   const facts = [layout.showStatus && profile.status, layout.showLocation && profile.location].filter(Boolean);
   const badges = meta.badges.filter((b) => !layout.hiddenBadges.includes(b));
-  const bare = template === 'bare';
+  const bare = template === 'bare' || template === 'poster';
 
   const avatar = layout.showAvatar && (profile.avatarUrl
     ? <img className="c-avatar" src={profile.avatarUrl} alt={name} draggable={false} />
@@ -89,7 +89,7 @@ export function Card({ site, editing, meta, focus }: CardProps) {
   }
   return (
     <div className="c-stage">
-      <header className="c-card c-main rv" data-edit="profile">{main}</header>
+      <header className="c-card c-main rv" data-edit="profile" style={{ '--len': Math.max(3, [...name].length) } as CSSProperties}>{main}</header>
       {sections.map(({ s, body }) => <section key={s.id} className={`c-card c-k-${s.type} rv`} data-edit={`section:${s.id}`}>{body}</section>)}
     </div>
   );

@@ -11,6 +11,7 @@ export const LAYOUTS: Record<TemplateSlug, { name: string; line: string; layout:
   prism: { name: 'Prism', line: 'A solid that turns. Every section gets a side of its own.', layout: { align: 'center', cardWidth: 460 } },
   orbit: { name: 'Orbit', line: 'Links circle around the avatar.', layout: { align: 'center', cardWidth: 520 } },
   tunnel: { name: 'Tunnel', line: 'Cards lined up into the distance.', layout: { align: 'center', cardWidth: 500 } },
+  poster: { name: 'Poster', line: 'Your name fills the screen, and each section gets a screen of its own.', layout: { align: 'left', cardWidth: 560 } },
 };
 
 export type Look = {
@@ -30,6 +31,7 @@ export const LOOKS = {
   moss: { name: 'Moss', colors: c('#0a110f', '#e6f2ec', '#a3b8ae', '#7fe0ac', '#3c574b'), gradient: ['#143026', '#050908'], image: scene('sky-2'), typography: { headingFont: 'space-grotesk' } },
   rain: { name: 'Rain', colors: c('#090c10', '#e6edf3', '#a2b0bd', '#9cc9ff', '#3f4d5c'), gradient: ['#1a2632', '#05070a'], image: scene('city-1'), typography: { headingFont: 'jetbrains-mono', bodyFont: 'jetbrains-mono', bodySize: 14 }, effects: { ambient: 'rain' } },
   crimson: { name: 'Crimson', colors: c('#0d0607', '#ffecec', '#c7a5a6', '#ff4d55', '#6b2f33'), gradient: ['#3a0d11', '#070304'], image: scene('smoke-4'), typography: { headingFont: 'unbounded', headingWeight: 600 } },
+  gothic: { name: 'Gothic', colors: c('#050303', '#f6eeee', '#b9a5a5', '#e8141f', '#5a2226'), gradient: ['#3d0509', '#050303'], image: scene('smoke-4'), typography: { headingFont: 'blackletter', headingWeight: 400 }, effects: { name: 'none' } },
   paper: { name: 'Paper', colors: c('#f4f2ee', '#191816', '#5f5b54', '#b8412a', '#b9b3a7'), gradient: ['#ffffff', '#ddd8cd'], image: scene('fog-1'), typography: { headingFont: 'instrument-serif', headingWeight: 400, nameScale: 1.25 }, effects: { name: 'none' }, dim: 0.1 },
 } satisfies Record<string, Look>;
 export type LookKey = keyof typeof LOOKS;
@@ -47,7 +49,7 @@ const BASE: SiteTheme = {
   },
   effects: {
     entrance: 'rise', hover: 'none', ambient: 'none', cursor: 'none', cursorUrl: '', name: 'glow', bio: 'none',
-    enter: false, enterText: 'click to enter', tracks: [], shuffle: false, pulse: true, volume: 0.4, discordId: '', discordCard: 'full',
+    enter: false, enterText: 'click to enter', tracks: [], shuffle: false, pulse: true, volume: 0.4, showPlayer: true, discordId: '', discordCard: 'full',
   },
   layout: {
     spacing: 1, align: 'center', showAvatar: true, showStatus: true, showLocation: true, showBio: true, showViews: true, showUid: false,

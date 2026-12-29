@@ -15,7 +15,7 @@ const Glyph = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" fill="currentCo
 
 /** The owner's playlist. It starts after the enter screen, or when someone presses play. */
 export function Player({ effects, play }: { effects: Effects; play: boolean }) {
-  const { tracks, shuffle, pulse, volume } = effects;
+  const { tracks, shuffle, pulse, volume, showPlayer } = effects;
   const box = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [order, setOrder] = useState(() => tracks.map((_, i) => i));
@@ -55,16 +55,29 @@ export function Player({ effects, play }: { effects: Effects; play: boolean }) {
   useEffect(() => { if (audio.current) audio.current.volume = level; }, [level, plain]);
   useEffect(() => { if (shuffle) setTimeout(() => setOrder(mix(tracks.length))); }, [shuffle, tracks.length]);
   useEffect(() => { if (play) start(); }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Without a play button in sight, the first click or key anywhere starts the music. The control itself has its own say.
+  useEffect(() => {
+    if (showPlayer) return;
+    const first = (e: Event) => {
+      if (box.current?.contains(e.target as Node)) return done();
+      start();
+      done();
+    };
+    const done = () => { removeEventListener('pointerup', first); removeEventListener('keydown', first); };
+    addEventListener('pointerup', first);
+    addEventListener('keydown', first);
+    return done;
+  }, [showPlayer, start]);
   // A new song keeps playing if the last one was.
   useEffect(() => { if (wanted.current) start(); }, [track.id, plain, start]);
   useEffect(() => () => { void sound.current?.context.close(); }, []);
 
   useEffect(() => {
-    if (!('mediaSession' in navigator) || !on) return;
+    if (!('mediaSession' in navigator) || !on || !showPlayer) return;
     navigator.mediaSession.metadata = new MediaMetadata({ title: track.title || 'Untitled', artist: track.artist, artwork: track.coverUrl ? [{ src: track.coverUrl }] : [] });
     navigator.mediaSession.setActionHandler('nexttrack', () => go(at + 1));
     navigator.mediaSession.setActionHandler('previoustrack', () => go(at - 1));
-  }, [track, on, at, go]);
+  }, [track, on, at, go, showPlayer]);
 
   // The bass, as --beat between 0 and 1. The card and the 3D backgrounds listen to it.
   useEffect(() => {
@@ -89,8 +102,12 @@ export function Player({ effects, play }: { effects: Effects; play: boolean }) {
   }, [on, pulse]);
 
   const many = tracks.length > 1;
+  const toggle = () => { if (on) { wanted.current = false; audio.current?.pause(); } else start(); };
+  const loudness = (
+    <input type="range" min={0} max={1} step={0.05} value={level} onChange={(e) => { setLevel(Number(e.target.value)); if (!showPlayer && !on) start(); }} aria-label="Volume" />
+  );
   return (
-    <div ref={box} className="s-player" data-on={on || undefined} role="group" aria-label="Music">
+    <div ref={box} className={showPlayer ? 's-player' : 's-player s-volume'} data-on={on || undefined} role="group" aria-label="Music">
       <audio
         key={plain ? 'plain' : 'open'} ref={audio} src={track.url} crossOrigin={pulse && !plain ? 'anonymous' : undefined} preload="none" loop={!many}
         onPlay={() => { failures.current = 0; setOn(true); }} onPause={(e) => { if (!e.currentTarget.ended) setOn(false); }}
@@ -102,7 +119,15 @@ export function Player({ effects, play }: { effects: Effects; play: boolean }) {
           else { wanted.current = false; setOn(false); }
         }}
       />
-      {open && (
+      {!showPlayer && (
+        <>
+          <button type="button" aria-label={on ? 'Pause music' : 'Play music'} onClick={toggle}>
+            <Glyph d={on ? 'M4 9v6h4l6 5V4L8 9zM16 8a5 5 0 0 1 0 8zM17 4.500a9 9 0 0 1 0 15v-2a7 7 0 0 0 0-11z' : 'M4 9v6h4l6 5V4L8 9zM16.500 9.500l1.200-1.200 5 5-1.200 1.200zM21.500 8.300l1.200 1.200-5 5-1.200-1.200z'} />
+          </button>
+          {loudness}
+        </>
+      )}
+      {showPlayer && open && (
         <ol id="playlist">
           {order.map((n, i) => {
             const t = tracks[n];
@@ -116,9 +141,9 @@ export function Player({ effects, play }: { effects: Effects; play: boolean }) {
           })}
         </ol>
       )}
-      <div className="s-now">
+      {showPlayer && <div className="s-now">
         {track.coverUrl && <img src={track.coverUrl} alt="" />}
-        <button type="button" className="s-play" aria-label={on ? 'Pause music' : 'Play music'} onClick={() => { if (on) { wanted.current = false; audio.current?.pause(); } else start(); }}>
+        <button type="button" className="s-play" aria-label={on ? 'Pause music' : 'Play music'} onClick={toggle}>
           <Glyph d={on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'} />
         </button>
         <div className="s-song">
@@ -129,13 +154,13 @@ export function Player({ effects, play }: { effects: Effects; play: boolean }) {
             <time>{clock(time.now)}</time>
           </div>
         </div>
-      </div>
-      <div className="s-more">
+      </div>}
+      {showPlayer && <div className="s-more">
         {many && <button type="button" aria-label="Previous song" onClick={() => go(at - 1)}><Glyph d="M6 5h2.500v14H6zM20 5v14L9.500 12z" /></button>}
         {many && <button type="button" aria-label="Next song" onClick={() => go(at + 1)}><Glyph d="M15.500 5H18v14h-2.500zM4 5l10.500 7L4 19z" /></button>}
         {many && <button type="button" aria-label="Playlist" aria-expanded={open} aria-controls="playlist" onClick={() => setOpen(!open)}><Glyph d="M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z" /></button>}
-        <input type="range" min={0} max={1} step={0.05} value={level} onChange={(e) => setLevel(Number(e.target.value))} aria-label="Volume" />
-      </div>
+        {loudness}
+      </div>}
     </div>
   );
 }

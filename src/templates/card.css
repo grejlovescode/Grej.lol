@@ -122,3 +122,61 @@
 
 @container (max-width: 480px) { .c-stage { padding: 28px 14px; } .c-inside { padding-inline: var(--u); } }
 @media (prefers-reduced-motion: reduce) { .c-caret { animation: none; } }
+
+/* poster: the name fills the first screen, details sit in its corners, and every section gets a screen of its own */
+.t-poster { --edge: clamp(18px, 3.4cqi, 48px); view-timeline: --page block; }
+.t-poster .c-stage { padding: 0 var(--edge); gap: 0; }
+/* flat, so the name can blend with the background. The background is what moves here. */
+.site.t-poster :is(.c-card, .c-slab, .c-inside, .c-who) { perspective: none; transform: none; transform-style: flat; }
+.site.t-poster .c-main :is(.c-avatar, .c-name, .c-bio, .c-facts, .c-foot, .c-icons, .c-buttons, .c-discord) { transform: none; }
+.t-poster .c-main { max-width: none; animation: none !important; }
+.t-poster .c-main .c-inside { display: grid; grid-template: 'face links' auto 'name name' 1fr 'bio .' auto 'facts .' auto 'foot .' auto / 1fr auto; column-gap: 32px; min-height: var(--screen); padding: var(--edge) 0; }
+.t-poster .c-main .c-who { display: contents; }
+.t-poster .c-main .c-avatar { grid-area: face; margin: 0; width: calc(var(--as) * 0.64); height: calc(var(--as) * 0.64); }
+.t-poster .c-main .c-name { grid-area: name; position: relative; justify-content: center; mix-blend-mode: screen; }
+.t-poster .c-badges { position: absolute; left: 0; bottom: 14px; }
+/* as wide as the screen allows for a name of this length */
+.site.t-poster h1 { font-size: max(44px, min(var(--hs) * var(--ns) * 36cqi, 172cqi / var(--len), var(--screen) * 0.56)); line-height: 1; text-align: center; color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.t-poster .c-main :is(.c-bio, .c-facts, .c-foot, .c-typed) { justify-self: start; justify-content: flex-start; margin-inline: 0; text-align: left; }
+.t-poster .c-main .c-bio { grid-area: bio; align-self: end; margin-top: 0; font-size: calc(var(--fs) * 1.45); line-height: 1.3; max-width: 26ch; }
+.t-poster .c-main .c-facts { grid-area: facts; }
+.t-poster .c-main .c-foot { grid-area: foot; margin-top: 10px; }
+.t-poster .c-main .c-discord { grid-area: 2 / 2 / -1 / 3; align-self: end; justify-self: end; margin: 0; width: min(100%, 290px); padding: 0; background: none; border-radius: 0; }
+.t-poster .c-main :is(.c-icons, .c-buttons) { grid-area: links; justify-self: end; align-self: start; margin-block: 0 !important; }
+.t-poster .c-main .c-buttons { grid-auto-flow: column; }
+.t-poster:has(.s-player) .c-main .c-inside { padding-bottom: 116px; }
+.t-poster:has(.s-volume) .c-main .c-inside { padding-bottom: 76px; }
+
+.t-poster .c-stage > section { display: grid; align-content: center; max-width: none; min-height: var(--screen); padding-block: calc(var(--sp) * 72px) 116px; }
+.t-poster .c-stage > section .c-inside { max-width: var(--cw); width: 100%; padding: 0; }
+.t-poster[data-align='center'] .c-stage > section .c-inside { margin-inline: auto; }
+.t-poster[data-align='right'] .c-stage > section .c-inside { margin-left: auto; }
+.site.t-poster .c-card h2 { font-size: calc(var(--hs) * clamp(34px, 5cqi, 60px)); margin-bottom: 20px; }
+.site.t-poster .c-project h3 { font-size: calc(var(--hs) * clamp(24px, 2.4cqi, 30px)); }
+.t-poster .c-k-quote blockquote { font-size: calc(var(--hs) * clamp(34px, 5cqi, 60px)); line-height: 1.1; }
+/* without sections there is still a screen to scroll, so the background gets its moment */
+.t-poster .c-stage:not(:has(> section))::after { content: ''; height: var(--screen); }
+.t-poster[data-mode='still'] .c-stage::after { display: none; }
+
+/* pictures and videos are lit in the accent color. Worlds already use it. */
+.t-poster .s-back-in > :is(img, video) { filter: grayscale(1) contrast(1.5) brightness(0.55) blur(var(--blur)); }
+.t-poster .s-back-in::before, .t-poster .s-back-in::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.t-poster .s-back-in:is([data-type='image'], [data-type='video'])::before { background: var(--accent); mix-blend-mode: multiply; }
+.t-poster .s-back-in::after { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--bg) 80%, transparent)); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .t-poster .s-back-in > :is(img, video) { animation: c-closer linear both; animation-timeline: --page; animation-range: contain 0% contain 1200px; }
+  }
+}
+@keyframes c-closer { to { transform: scale(1.45); } }
+
+@container (max-width: 720px) {
+  .t-poster .c-main .c-inside { grid-template: 'face links' auto 'name name' 1fr 'bio bio' auto 'facts facts' auto 'discord discord' auto 'foot foot' auto / auto 1fr; }
+  .t-poster .c-main .c-discord { grid-area: discord; margin-top: 20px; width: 100%; }
+  .t-poster .c-main .c-buttons { grid-auto-flow: row; }
+  .t-poster .c-stage > section { align-content: end; }
+  /* the name lies right across the figure here, so it is solid, and text gets a darker base */
+  .site.t-poster h1 { font-size: max(44px, min(var(--hs) * var(--ns) * 40cqi, 190cqi / var(--len))); color: var(--accent); }
+  .t-poster .c-main .c-name { mix-blend-mode: normal; align-items: flex-end; padding-bottom: 56px; }
+  .t-poster .s-back-in::after { background: linear-gradient(transparent 30%, color-mix(in srgb, var(--bg) 92%, transparent) 82%); }
+}

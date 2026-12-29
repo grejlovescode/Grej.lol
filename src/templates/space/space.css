@@ -99,3 +99,11 @@
   .c-face[aria-hidden], .c-steps { display: none; }
   .c-ring .c-inside { opacity: 1 !important; max-height: none !important; }
 }
+
+/* the statue: a grey picture lit in the accent color, and the live scene over it */
+.s-statue { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: #000; }
+.s-statue > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-statue > img { object-fit: cover; max-width: none; }
+.s-statue::after { content: ''; position: absolute; inset: 0; background: var(--accent); mix-blend-mode: multiply; transition: opacity 0.9s; }
+.s-statue > canvas { z-index: 1; opacity: 0; transition: opacity 0.9s; }
+.s-statue[data-ready] > canvas { opacity: 1; }

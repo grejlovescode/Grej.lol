@@ -147,6 +147,8 @@
 .site .s-player ol button { display: flex; justify-content: space-between; gap: 12px; width: 100%; height: auto; padding: 8px 10px; border-radius: 8px; text-align: left; font: inherit; }
 .site .s-player ol button:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
 .site .s-player ol button[aria-current] { color: var(--accent); }
-@container (max-width: 560px) { .site:has(.s-player) .c-stage { padding-bottom: 150px; } }
+.site .s-volume { display: flex; align-items: center; gap: 4px; width: auto; padding: 4px 14px 4px 4px; border-radius: 99px; }
+.site .s-volume input { width: 96px; }
+@container (max-width: 560px) { .site:has(.s-player:not(.s-volume)) .c-stage { padding-bottom: 150px; } }
 @media (scripting: none) { .site .s-enter { display: none; } }
 @media (prefers-reduced-motion: reduce) { .site .s-name-shimmer, .site .s-name-typewriter, .site .s-name-typewriter::after, .site .s-enter span { animation: none; } }

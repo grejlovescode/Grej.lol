@@ -60,6 +60,8 @@ The cards are ordinary HTML turned with CSS, so links, text and keyboard focus k
 
 The 3D worlds in `worlds.ts` are fragment shaders. Each takes two gradient colors, the accent, the viewpoint and the beat. They run only while visible, lower their own resolution on slow devices, and fall back to a gradient without WebGL. Thumbnails share one WebGL context, because browsers allow only about sixteen.
 
+The statue world is the exception: a real model, drawn with three.js (`Statue.tsx` and `statueScene.ts`). The library and the 2.6 MB in `public/samples/statue` are only fetched by pages that use it. Each screen of scrolling moves the camera to the next entry in `SHOTS`. Thumbnails, reduced motion and browsers without WebGL get `still.webp`, a grey picture that CSS lights in the accent color.
+
 People who ask for less motion get one still frame and cards that do not sway. Without JavaScript the cards stack, so nothing is out of reach.
 
 ## Music

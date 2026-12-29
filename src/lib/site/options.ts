@@ -1,7 +1,7 @@
 /** Choices shared by validation, the editor and the templates. No React in here. */
 
 /** The card layouts. Called templates in the database. */
-export const TEMPLATE_SLUGS = ['card', 'banner', 'split', 'bare', 'prism', 'orbit', 'tunnel'] as const;
+export const TEMPLATE_SLUGS = ['card', 'banner', 'split', 'bare', 'prism', 'orbit', 'tunnel', 'poster'] as const;
 export type TemplateSlug = (typeof TEMPLATE_SLUGS)[number];
 
 export const FONTS = {
@@ -22,6 +22,7 @@ export const FONTS = {
   'space-grotesk': { name: 'Space Grotesk', css: 'var(--font-space-grotesk), sans-serif' },
   'dm-serif': { name: 'DM Serif Display', css: 'var(--font-dm-serif), Georgia, serif' },
   'instrument-serif': { name: 'Instrument Serif', css: 'var(--font-instrument-serif), Georgia, serif' },
+  blackletter: { name: 'Blackletter', css: 'var(--font-blackletter), Georgia, serif' },
   'jetbrains-mono': { name: 'JetBrains Mono', css: 'var(--font-jetbrains-mono), monospace' },
 } as const;
 export type FontKey = keyof typeof FONTS;
@@ -79,7 +80,7 @@ export const SECTION_TYPES = {
 } as const satisfies Record<string, { name: string; about: string; single?: boolean }>;
 
 /** Moving 3D backgrounds. The shaders are in src/templates/space/worlds.ts. */
-export const WORLDS = { mercury: 'Mercury', hall: 'Hall', tide: 'Tide', vortex: 'Vortex', shards: 'Shards', silk: 'Silk' } as const;
+export const WORLDS = { mercury: 'Mercury', hall: 'Hall', tide: 'Tide', vortex: 'Vortex', shards: 'Shards', silk: 'Silk', statue: 'Statue' } as const;
 export type World = keyof typeof WORLDS;
 export const WORLD_KEYS = Object.keys(WORLDS) as [World, ...World[]];
 

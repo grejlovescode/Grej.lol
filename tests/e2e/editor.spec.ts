@@ -54,7 +54,7 @@ for (const template of TEMPLATE_SLUGS) {
     await panel(page, 'Links');
     await settings.getByRole('button', { name: 'Discord', exact: true }).click();
     await page.getByLabel('Address').fill('discord.gg/example');
-    if (template === 'bare') await settings.getByText('Buttons', { exact: true }).click(); // without a card, corners and borders belong to these
+    if (template === 'bare' || template === 'poster') await settings.getByText('Buttons', { exact: true }).click(); // without a card, corners and borders belong to these
     await panel(page, 'Sections');
     await settings.getByRole('listitem').getByRole('button', { name: /^Text/ }).click();
     await settings.getByLabel('Text', { exact: true }).fill('Something under the main card.');
@@ -153,7 +153,7 @@ test('looks and layouts keep the content, and undo brings the old design back', 
   const settings = page.locator('[data-settings]');
   await page.getByLabel('Bio', { exact: true }).fill('This sentence survives.');
   await panel(page, 'Design');
-  for (const [name, slug] of [['Banner', 'banner'], ['Wide', 'split'], ['Prism', 'prism'], ['Orbit', 'orbit'], ['Tunnel', 'tunnel'], ['No card', 'bare']] as const) {
+  for (const [name, slug] of [['Banner', 'banner'], ['Wide', 'split'], ['Prism', 'prism'], ['Orbit', 'orbit'], ['Tunnel', 'tunnel'], ['Poster', 'poster'], ['No card', 'bare']] as const) {
     await settings.getByText(name, { exact: true }).click();
     await expect(site).toHaveClass(new RegExp(`t-${slug}`));
     await expect(site).toContainText('This sentence survives.');
