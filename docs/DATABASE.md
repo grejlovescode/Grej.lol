@@ -26,6 +26,7 @@ Uploads go to the public `media` bucket, in a folder named after the profile. Ow
 | `publish_site()`, `unpublish_site()` | Writes or removes the snapshot |
 | `get_public_site(username)` | One published site, its view count and its badges |
 | `track_event(...)` | Counts a view or click, once per visitor per 30 minutes |
+| `admin_people(query, page)` | Everyone with a username, for the admin panel. Moderators only |
 | `moderate_site(username, action)` | Suspend, lift, feature, dismiss, `grant:<badge>`, `revoke:<badge>`. Moderators only |
 | `delete_my_account()` | Removes the account and everything attached to it |
 
@@ -58,7 +59,7 @@ npm run test:db
 Run these in the Supabase SQL editor.
 
 ```sql
--- Make someone a moderator. A Moderation link then appears in their dashboard.
+-- Make someone a moderator. An Admin link then appears in their dashboard.
 insert into public.moderators (user_id)
 select id from auth.users where email = 'person@example.com';
 
@@ -68,7 +69,7 @@ update public.profiles set username = 'grej' where username = 'current-name';
 -- Reserve another name.
 insert into public.reserved_usernames (name) values ('some-name');
 
--- Give someone a badge. Moderators can also do this on the Moderation page.
+-- Give someone a badge. Moderators can also do this in the admin panel.
 insert into public.profile_badges (profile_id, badge)
 select id, 'staff' from public.profiles where username = 'some-name';
 ```

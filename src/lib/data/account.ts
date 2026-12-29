@@ -120,3 +120,14 @@ export async function getReports(): Promise<Report[]> {
   if (error) throw new Error(`Could not load reports: ${error.message}`);
   return data as Report[];
 }
+
+export const PEOPLE_PER_PAGE = 50;
+export type Person = {
+  uid: number; username: string; display_name: string; created_at: string; published: boolean; suspended: boolean; featured: boolean; badges: string[]; total: number;
+};
+export async function getPeople(query: string, page: number): Promise<Person[]> {
+  const supabase = await userClient();
+  const { data, error } = await supabase.rpc('admin_people', { p_query: query, p_page: page });
+  if (error) throw new Error(`Could not load people: ${error.message}`);
+  return data as Person[];
+}

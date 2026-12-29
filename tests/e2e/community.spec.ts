@@ -53,8 +53,15 @@ test('a visitor reports a site, and a moderator suspends it', async ({ page, bro
   await desk.getByLabel('Action').selectOption('grant:hunter');
   await desk.getByRole('button', { name: 'Apply' }).click();
   await expect(desk.getByText('now has the Bug hunter badge.')).toBeVisible();
+  await desk.getByLabel('Find people').fill(owner.username);
+  await desk.getByRole('button', { name: 'Search' }).click();
+  const person = desk.getByRole('list', { name: 'People' }).getByRole('listitem');
+  await expect(person).toHaveCount(1);
+  await person.getByRole('button', { name: 'Verify' }).click();
+  await expect(person.getByRole('button', { name: 'Remove Verified' })).toBeVisible();
   await visitor.goto(`/${owner.username}`);
   await expect(visitor.getByRole('list', { name: 'Badges' })).toContainText('Bug hunter');
+  await expect(visitor.getByRole('list', { name: 'Badges' })).toContainText('Verified');
   await report.getByRole('button', { name: 'Suspend site' }).click();
   await expect.poll(async () => (await visitor.goto(`/${owner.username}`))!.status()).toBe(404);
   await page.goto('/dashboard');

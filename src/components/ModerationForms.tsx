@@ -22,7 +22,9 @@ export function ReportForm({ username }: { username: string }) {
 }
 
 const LABELS = { suspend: 'Suspend site', unsuspend: 'Lift suspension', feature: 'Feature', unfeature: 'Stop featuring', dismiss: 'Dismiss reports' } as const;
-type Act = keyof typeof LABELS;
+const VERIFY = { 'grant:verified': 'Verify', 'revoke:verified': 'Remove Verified' } as const;
+const BUTTONS = { ...LABELS, ...VERIFY };
+type Act = keyof typeof BUTTONS;
 
 const BADGE_LABELS = Object.fromEntries((Object.keys(BADGES) as Badge[]).filter((b) => b !== 'featured')
   .flatMap((b) => [[`grant:${b}`, `Give the ${BADGES[b].name} badge`], [`revoke:${b}`, `Take the ${BADGES[b].name} badge`]]));
@@ -32,7 +34,7 @@ export function ModerateButtons({ username, actions }: { username: string; actio
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="username" value={username} />
-      {actions.map((a) => <Button key={a} type="submit" name="action" value={a} size="sm" look={a === 'suspend' ? 'danger' : 'solid'} busy={busy}>{LABELS[a]}</Button>)}
+      {actions.map((a) => <Button key={a} type="submit" name="action" value={a} size="sm" look={a === 'suspend' ? 'danger' : 'solid'} busy={busy}>{BUTTONS[a]}</Button>)}
       {state && !state.ok && <p role="alert" className="text-sm text-alarm">{state.error}</p>}
     </form>
   );

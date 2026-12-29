@@ -161,6 +161,8 @@ describe('moderation', () => {
     expect((await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'suspend' })).error?.code).toBe('42501');
     expect((await bo.db.rpc('moderation_queue')).data).toEqual([]);
     expect((await anon.rpc('moderation_queue')).error).not.toBeNull();
+    expect((await bo.db.rpc('admin_people')).data).toEqual([]);
+    expect((await anon.rpc('admin_people')).error).not.toBeNull();
 
     await admin.from('moderators').insert({ user_id: bo.id });
     expect((await bo.db.rpc('moderation_queue')).data).toEqual(expect.arrayContaining([expect.objectContaining({ username: ana.username, reason: 'spam' })]));
@@ -185,6 +187,8 @@ describe('badges', () => {
     expect((await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'grant:king' })).error).not.toBeNull();
     expect(await badges()).toEqual(expect.arrayContaining(['early', 'verified']));
     expect((await ana.db.rpc('my_badges')).data).toContain('verified');
+    const found = (await bo.db.rpc('admin_people', { p_query: ana.username.toUpperCase() })).data;
+    expect(found).toEqual([expect.objectContaining({ username: ana.username, badges: expect.arrayContaining(['verified']), total: 1 })]);
     await bo.db.rpc('moderate_site', { p_username: ana.username, p_action: 'revoke:verified' });
     expect(await badges()).not.toContain('verified');
   });
