@@ -5,6 +5,7 @@ import { CATEGORY_KEYS, type Category, type TemplateSlug } from '../site/options
 import { toBadges, type SiteMeta } from '../site/badges';
 import { parseSite } from '../site/parse';
 import type { SiteDoc } from '../site/types';
+import { ownDesign } from '@/templates/own';
 import { publicClient } from '../supabase/server';
 import { usernameSchema } from '../username';
 
@@ -18,7 +19,9 @@ export const getPublicSite = cache(async (username: string): Promise<PublicSite 
     username: string; discoverable: boolean; snapshot: unknown; updated_at: string; views: number; uid: number; badges: string[];
   }>();
   if (error) throw new Error(`Could not load site: ${error.message}`);
-  return data && { username: data.username, discoverable: data.discoverable, updatedAt: data.updated_at, site: parseSite(data.snapshot), meta: { views: data.views, uid: data.uid, badges: toBadges(data.badges) } };
+  if (!data) return null;
+  const site = parseSite(data.snapshot);
+  return { username: data.username, discoverable: data.discoverable, updatedAt: data.updated_at, site: data.username === 'own' ? ownDesign(site) : site, meta: { views: data.views, uid: data.uid, badges: toBadges(data.badges) } };
 });
 
 export type Listing = { username: string; displayName: string; category: Category; site: SiteDoc };

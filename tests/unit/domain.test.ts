@@ -10,6 +10,7 @@ import { embedFor, isLinkUrl, normalizeLink } from '@/lib/site/urls';
 import { safeNext } from '@/lib/safe-next';
 import { usernameSchema } from '@/lib/username';
 import { SAMPLES } from '@/templates/samples';
+import { ownDesign } from '@/templates/own';
 import { parseLook, surprise, toLook } from '@/lib/site/look';
 import { applyLook, defaultTheme, LAYOUTS, LOOK_KEYS, SCENES } from '@/templates/themes';
 
@@ -127,6 +128,16 @@ describe('stored data', () => {
     expect(site.theme.typography.bodySize).toBe(15);
     expect(site.theme.effects.showPlayer, 'pages saved before the setting existed keep their player').toBe(true);
     expect(site.links).toEqual([]);
+  });
+});
+
+describe('grej.lol/own', () => {
+  it('gets its design from the code and keeps the words and links', () => {
+    const before = SAMPLES.card;
+    const after = ownDesign(before);
+    expect(after).toMatchObject({ template: 'poster', profile: before.profile, links: before.links, sections: before.sections });
+    expect(after.theme.effects.showPlayer).toBe(false);
+    expect(existsSync(`public${after.theme.effects.tracks[0]!.url}`)).toBe(true);
   });
 });
 
