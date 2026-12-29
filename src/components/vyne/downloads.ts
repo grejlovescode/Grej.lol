@@ -1,3 +1,3 @@
-/** Where the installers are. Paste a full https address; while one is empty, the page says it is coming soon. */
-const RELEASE = 'https://github.com/grejlovescode/vyne-releases/releases/download/v0.9.5/';
-export const DOWNLOADS = { windows: `${RELEASE}VYNE-Setup-0.9.5.exe`, android: `${RELEASE}VYNE-0.9.5.apk` };
+/** Where the installers are. VYNE's build puts each new version there under the same two names, so these links never change. */
+const NEWEST = 'https://github.com/grejlovescode/vyne-releases/releases/latest/download/';
+export const DOWNLOADS = { windows: `${NEWEST}VYNE-Setup.exe`, android: `${NEWEST}VYNE.apk` };
