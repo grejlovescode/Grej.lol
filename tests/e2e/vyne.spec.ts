@@ -31,9 +31,11 @@ test('the VYNE page plays its video and sound, and leaves cleanly', async ({ pag
 });
 
 test('the first screen offers every device', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/vyne');
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await page.getByRole('button', { name: 'Other devices' }).click();
+  await expect(page.locator('.grab li').last()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.grab li a')).toHaveText([/Windows.*exe/, /Android.*apk/, /iPhone.*ipa/]);
   await page.keyboard.press('Escape');
   await expect(page.locator('.grab ul')).toBeHidden();

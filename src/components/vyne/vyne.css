@@ -48,7 +48,7 @@
   .opening button { position: absolute; right: 20px; bottom: 20px; padding: 11px 18px; border-radius: 12px; background: rgb(19 19 23 / .09); font-weight: 550; animation: vyne-gone 2.2s step-end forwards; }
 
   /* first screen; it does not wait for scripts */
-  .hero { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; gap: clamp(24px, 4vw, 60px); min-height: 100svh; padding-block: 90px 30px; overflow: clip; }
+  .hero { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; gap: clamp(24px, 4vw, 60px); min-height: 100svh; padding-block: 90px 30px; position: relative; z-index: 1; overflow-x: clip; }
   h1 { font-size: clamp(44px, min(7.2vw, 13vh), 112px); font-weight: 680; line-height: .94; letter-spacing: -.055em; }
   .pitch { position: relative; z-index: 2; }
   .pitch > p { max-width: 46ch; margin-top: 26px; font-size: clamp(17px, 1.4vw, 20px); color: var(--quiet); text-wrap: pretty; }
@@ -65,7 +65,7 @@
   .grab > button { padding-inline: 15px; border-radius: 4px 14px 14px 4px; }
   .grab > button svg { transition: rotate .3s var(--spring); }
   .grab [aria-expanded='true'] svg { rotate: 180deg; }
-  .grab ul { position: absolute; top: calc(100% + 8px); left: 0; width: max(100%, 290px); padding: 6px; border-radius: 18px; background: rgb(16 16 21 / .97); box-shadow: 0 30px 70px rgb(0 0 0 / .55), inset 0 0 0 1px var(--edge); transform-origin: 20% 0; animation: vyne-menu .35s var(--spring); }
+  .grab ul { position: absolute; scroll-margin: 16px; top: calc(100% + 8px); left: 0; width: max(100%, 290px); padding: 6px; border-radius: 18px; background: rgb(16 16 21 / .97); box-shadow: 0 30px 70px rgb(0 0 0 / .55), inset 0 0 0 1px var(--edge); transform-origin: 20% 0; animation: vyne-menu .35s var(--spring); }
   .grab ul[hidden] { display: none; }
   .grab li + li { border-top: 1px solid rgb(255 255 255 / .08); }
   .grab li a { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-block: 2px; padding-inline: 14px; border-radius: 12px; font-weight: 560; }

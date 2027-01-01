@@ -20,6 +20,7 @@ export function Download() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
+    box.current!.querySelector('ul')!.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // whole menu on a short screen
     const away = (e: PointerEvent) => { if (!box.current!.contains(e.target as Node)) setOpen(false); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); box.current!.querySelector('button')!.focus(); } };
     addEventListener('pointerdown', away);
