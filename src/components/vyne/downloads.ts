@@ -1,5 +1,5 @@
-/** Where the installers are. VYNE's build puts each new version there under the same names, so these links never change. */
-const NEWEST = 'https://github.com/grejlovescode/vyne-releases/releases/latest/download/';
+/** Where the installers are. shortcut: each new version's files are pushed there by hand; go back to releases/latest/download once VYNE's build can publish there itself. */
+const NEWEST = 'https://github.com/grejlovescode/vyne-releases/raw/main/';
 export const PLATFORMS = [
   { id: 'windows', name: 'Windows', menu: 'Windows', file: '.exe', url: `${NEWEST}VYNE-Setup.exe`, icon: 'M3 5.6 10.3 4.6v6.9H3zM11.3 4.45 21 3v8.5h-9.7zM3 12.5h7.3v6.9L3 18.4zM11.3 12.5H21V21l-9.7-1.45z', how: 'Run the installer. If Windows shows a blue warning, click “More info”, then “Run anyway”.' },
   { id: 'android', name: 'Android', menu: 'Android', file: '.apk', url: `${NEWEST}VYNE.apk`, icon: 'M7.5 2h9A1.5 1.5 0 0 1 18 3.5v17a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20.5v-17A1.5 1.5 0 0 1 7.5 2zM8 5v12.5h8V5zM11 19.2h2v1h-2z', how: 'Open the .apk. Android asks once whether your browser may install apps.' },
