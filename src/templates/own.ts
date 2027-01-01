@@ -6,7 +6,7 @@ const project = (n: number, title: string, description: string, url: string, ima
 
 /** Newest first. Shown until the account has projects of its own. */
 const PROJECTS = [
-  project(10, 'VYNE', 'A music player for Windows and Android.', 'https://grej.lol/vyne', '/vyne/cover.jpg'),
+  project(10, 'VYNE', 'A music player for Windows, Android and iPhone.', 'https://grej.lol/vyne', '/vyne/cover.jpg'),
   project(11, 'GREJ.LOL', 'The site this page lives on. Free and open source.', 'https://github.com/grejlovescode/Grej.lol'),
   project(12, 'Veyreon Injector', 'A DLL injector for Windows, in C++ with Dear ImGui.', 'https://github.com/grejlovescode/Veyreon-Injector-Cpp'),
   project(13, 'GrejLabs Tweaker', 'A lightweight Windows optimization tool.', 'https://github.com/grejlovescode/GrejLabs-Tweaker'),

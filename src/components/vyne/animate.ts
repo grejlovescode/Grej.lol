@@ -5,7 +5,7 @@ import { songs, verses, type Song } from './songs';
 
 type Scene = { el: Element; draw(t: number, dt: number): void };
 /** Which song each recording plays, from which second. */
-const HEARD = { wide: [[4.6, 2], [1, 1], [0, 2]], narrow: [[10.3, 3], [6.2, 2], [1, 1], [0, 2]] } as const;
+const HEARD = { wide: [[11.2, 3], [3.2, 2], [0, 5]], narrow: [[8.6, 0], [2.2, 2], [0, 5]] } as const;
 
 const row = ({ title, artist, cover }: Song, note = '') => `<div class="song"><img src="${cover}" alt="" width="60" height="60"><p><b>${title}</b><span>${artist}</span></p><em>${note}</em></div>`;
 
@@ -53,49 +53,149 @@ export function start(root: HTMLElement): () => void {
   root.querySelectorAll('.hero, .stage, [data-song]').forEach((el) => middle.observe(el));
   observers.push(middle);
 
-  // ---- the wheel of covers
-  function wheel(): Scene {
-    const el = one('.wheel'), label = one('.now'), step = Math.PI * 2 / songs.length;
-    let angle = -2 * step, speed = 0, target: number | null = null, grip: number | null = null, moved = 0, arrived = still ? 1 : 0, front = -1;
-    const cards = songs.map((song, i) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.setAttribute('aria-label', `${song.title}, ${song.artist}`);
-      card.innerHTML = `<img src="${song.cover}" alt="" draggable="false">`;
-      card.onclick = () => {
-        if (moved > 8) return;
-        const away = Math.atan2(Math.sin(-i * step - angle), Math.cos(-i * step - angle)); // the short way round
-        target = angle + away;
-        if (still) { angle = target; draw(0, 0); }
-      };
-      return card;
-    });
-    el.replaceChildren(...cards);
-    el.onpointerdown = (e) => { grip = e.clientX; moved = 0; target = null; };
-    addEventListener('pointermove', (e) => {
-      if (grip === null) return;
-      const by = (e.clientX - grip) / 260;
-      grip = e.clientX; moved += Math.abs(by) * 260; angle += by; speed = by * 60;
-      if (still) draw(0, 0);
-    }, { signal });
-    for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { grip = null; }, { signal });
+  // ---- a make-believe sound: what the bars do where no music really plays. 0 to 1, for bar `i` of a row
+  const level = (i: number, t: number) => clamp((0.28 + 0.3 * Math.sin(t * 2.3 + i * 0.55) * Math.sin(t * 1.1 + i * 0.21) + 0.5 * Math.exp(-5 * ((t * 1.9) % 1)) * Math.exp(-i / 9)) * (1 - 0.3 * Math.sin(i * 12.9)));
+  const icons = { play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14' };
 
-    function draw(_: number, dt: number) {
-      if (curtain > 0) curtain -= dt; else arrived = Math.min(1, arrived + dt / 1.7);
-      if (target !== null) { angle += (target - angle) * (1 - Math.exp(-dt * 8)); if (Math.abs(target - angle) < 0.002) target = null; }
-      else if (grip === null) { angle += (speed - 0.15) * dt; speed *= Math.exp(-dt * 4); }
-      const spread = 1 - (1 - arrived) ** 4, wide = Math.min(el.clientWidth * 0.46, 660) * spread, tall = el.clientHeight;
-      cards.forEach((card, i) => {
-        const a = angle + i * step, side = Math.sin(a), near = Math.cos(a);
-        card.style.transform = `translate3d(${side * wide}px, ${(near * 0.2 - 0.07) * tall}px, ${(near - 1) * wide * 0.7}px) rotateY(${side * 40 + (1 - spread) * 200}deg) scale(${0.4 + spread * 0.6})`;
-        card.style.zIndex = String(Math.round(near * 50 + 50));
-        card.style.filter = `brightness(${0.72 + 0.28 * Math.max(0, near)})`;
-      });
-      const facing = ((Math.round(-angle / step) % songs.length) + songs.length) % songs.length, song = songs[facing]!;
-      if (facing !== front) { front = facing; label.textContent = `${song.title}, ${song.artist}`; }
-      if (here.classList.contains('hero')) wear(song);
+  // ---- the record on the first screen: the sound bursts out around it, and a click puts on another
+  function platter(): Scene {
+    const el = one('.hero'), canvas = one<HTMLCanvasElement>('.platter canvas'), vinyl = one('.vinyl'), label = one<HTMLImageElement>('.vinyl img'), now = one('.now'), EACH = 6, BARS = 64;
+    let on = -1, since = 0, arrived = still ? 1 : 0;
+    const put = (i: number) => {
+      const song = songs[i]!;
+      on = i; since = 0;
+      label.src = song.cover;
+      if (!still) label.animate([{ opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1 }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
+      now.textContent = `${song.title}, ${song.artist}`;
+      chips.forEach((chip, k) => chip.setAttribute('aria-pressed', String(k === i)));
+      if (here === el) wear(song);
+    };
+    const chips = songs.map((song, i) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('aria-label', `${song.title}, ${song.artist}`);
+      chip.innerHTML = `<img src="${song.cover}" alt="" width="64" height="64">`;
+      chip.onclick = () => { put(i); since = -EACH; }; // a chosen one stays twice as long
+      return chip;
+    });
+    one('.crate').replaceChildren(...chips);
+    put(2);
+    return { el, draw(t, dt) {
+      if (curtain > 0) { curtain -= dt; return; }
+      arrived = Math.min(1, arrived + dt / 1.6);
+      if (!still && (since += dt) > EACH) put((on + 1) % songs.length);
+      if (here === el) wear(songs[on]!);
+      const rise = 1 - (1 - arrived) ** 4, hit = still ? 0 : Math.exp(-5 * ((t * 1.9) % 1));
+      vinyl.style.transform = `scale(${0.5 + rise * 0.5 + hit * 0.012}) rotate(${t * 24 - (1 - rise) * 260}deg)`;
+      const { pen, width } = blank(canvas), r = vinyl.offsetWidth / 2 * (1.03 + hit * 0.012) * rise, most = width / 2 - r - 6;
+      pen.translate(width / 2, width / 2);
+      pen.rotate(t / 9);
+      pen.lineCap = 'round';
+      pen.strokeStyle = songs[on]!.colours[2];
+      for (let i = 0; i < BARS; i++) for (const side of [i, 2 * BARS - 1 - i]) {
+        const a = (side + 0.5) * Math.PI / BARS, x = Math.sin(a), y = Math.cos(a), to = r + 3 + level(i % 22, t + Math.floor(i / 22)) * most * rise;
+        for (const [w, alpha] of [[width / 62, 0.14], [width / 210, 0.95]] as const) { pen.globalAlpha = alpha; pen.lineWidth = w; pen.beginPath(); pen.moveTo(x * r, y * r); pen.lineTo(x * to, y * to); pen.stroke(); }
+      }
+    } };
+  }
+
+  // ---- the floating player: four looks, and it goes where you drag it
+  function floating(): Scene {
+    const el = one('.floating'), screen = one('.screen'), box = one('.float'), canvas = one<HTMLCanvasElement>('.float canvas');
+    const [back_, toggle, next] = [...box.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
+    const looks = [...el.querySelectorAll<HTMLButtonElement>('.looks button')], BARS = 24, drawn = new Array<number>(BARS).fill(0);
+    let at = 6, playing = true, spot = { x: 0.9, y: 0.86 }, grip: { x: number; y: number } | null = null;
+    const room = () => ({ x: screen.clientWidth - box.offsetWidth, y: screen.clientHeight - box.offsetHeight });
+    const place = () => { const free = room(); box.style.translate = `${spot.x * free.x}px ${spot.y * free.y}px`; };
+    const show = (i: number) => {
+      at = (i + songs.length) % songs.length;
+      const song = songs[at]!;
+      box.querySelector('img')!.src = song.cover;
+      box.querySelector('b')!.textContent = song.title;
+      box.querySelector('p span')!.textContent = song.artist;
+      if (here === el) wear(song);
+      el.dataset.song = String(at);
+    };
+    back_.onclick = () => show(at - 1);
+    next.onclick = () => show(at + 1);
+    toggle.onclick = () => {
+      playing = !playing;
+      box.classList.toggle('held', !playing);
+      toggle.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} the floating player`);
+      toggle.querySelector('path')!.setAttribute('d', playing ? icons.pause : icons.play);
+    };
+    for (const button of looks) button.onclick = () => {
+      looks.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+      box.className = `float is-${button.textContent!.toLowerCase()}${playing ? '' : ' held'}`;
+      place();
+      draw(0);
+    };
+    box.onpointerdown = (e) => {
+      if ((e.target as Element).closest('button')) return;
+      box.setPointerCapture(e.pointerId);
+      const free = room();
+      grip = { x: e.clientX - spot.x * free.x, y: e.clientY - spot.y * free.y };
+    };
+    box.onpointermove = (e) => {
+      if (!grip) return;
+      const free = room();
+      spot = { x: clamp((e.clientX - grip.x) / free.x), y: clamp((e.clientY - grip.y) / free.y) };
+      place();
+    };
+    box.onpointerup = box.onpointercancel = () => { grip = null; };
+    const fitted = new ResizeObserver(place);
+    fitted.observe(screen);
+    observers.push(fitted);
+    function draw(t: number) {
+      const { pen, width, height } = blank(canvas);
+      drawn.forEach((v, i) => { drawn[i] = still ? 0.4 : v + ((playing ? level(i, t) : 0) - v) * 0.3; });
+      pen.fillStyle = pen.strokeStyle = songs[at]!.colours[2];
+      if (box.classList.contains('is-record')) {
+        const r = width / 2 - 33;
+        pen.translate(width / 2, height / 2); pen.rotate(t / 9); pen.lineCap = 'round'; pen.lineWidth = 3.5;
+        for (let i = 0; i < BARS; i++) for (const side of [i, 2 * BARS - 1 - i]) {
+          const a = (side + 0.5) * Math.PI / BARS, to = r + 2 + drawn[i]! * 27;
+          pen.beginPath(); pen.moveTo(Math.sin(a) * r, Math.cos(a) * r); pen.lineTo(Math.sin(a) * to, Math.cos(a) * to); pen.stroke();
+        }
+      } else if (box.classList.contains('is-wave')) {
+        for (let k = 0; k < 4; k++) {
+          pen.globalAlpha = 0.14 + k * 0.07;
+          pen.beginPath(); pen.moveTo(0, height);
+          for (let x = 0; x <= width + 6; x += 6) pen.lineTo(x, height * (0.56 + k * 0.1) - Math.sin(x / (46 + k * 17) + t * (0.9 + k * 0.35) + k * 1.7) * 11 - drawn[Math.min(BARS - 1, Math.floor(x / width * BARS))]! * 26);
+          pen.lineTo(width + 6, height); pen.fill();
+        }
+      } else {
+        const w = width / BARS;
+        pen.globalAlpha = 0.3;
+        drawn.forEach((v, i) => { const h = v * height * 0.62; pen.beginPath(); pen.roundRect(i * w + 2, height - h, w - 4, h + 8, 4); pen.fill(); });
+      }
     }
+    show(at);
+    place();
     return { el, draw };
+  }
+
+  // ---- two phones: one with the widgets, one with the app itself
+  function phones(): Scene {
+    const el = one('.phones'), film = one<HTMLVideoElement>('.filmed video'), home = one('.home'), EACH = 7;
+    home.querySelectorAll('.bars').forEach((row_) => row_.replaceChildren(...Array.from({ length: 18 }, () => document.createElement('i'))));
+    const bars = [...home.querySelectorAll<HTMLElement>('.bars i')];
+    let shown: Song | null = null;
+    const sight = new IntersectionObserver(([seen]) => { if (seen!.isIntersecting && !still) film.play().catch(() => {}); else film.pause(); }, { threshold: 0.2 });
+    sight.observe(film);
+    observers.push(sight);
+    return { el, draw(t) {
+      const song = songs[[4, 2, 1][Math.floor(t / EACH) % 3]!]!;
+      if (song !== shown) {
+        shown = song;
+        home.querySelectorAll('img').forEach((img) => { img.src = song.cover; });
+        home.querySelectorAll('b').forEach((b) => { b.textContent = song.title; });
+        home.querySelectorAll('p span').forEach((s) => { s.textContent = song.artist; });
+        if (here === el) wear(song);
+      }
+      bars.forEach((bar, i) => { bar.style.transform = `scaleY(${0.12 + level(i % 18, t) * 0.88})`; });
+      home.querySelector('time')!.textContent = new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
+    } };
   }
 
   // ---- scattered covers fall together, burst, and the logo is drawn where they met
@@ -208,15 +308,14 @@ export function start(root: HTMLElement): () => void {
     } };
   }
 
-  // ---- Discord and the lock screen show the same song
+  // ---- what friends see on Discord
   function shared(): Scene {
-    const el = one('.both'), time = one('.both time'), slots = [...el.querySelectorAll('[data-slot]')], bars = [...el.querySelectorAll<HTMLElement>('.run i')], EACH = 7;
+    const el = one('.both'), slot = one('.both [data-slot]'), bar = one('.both .run i'), EACH = 7;
     let shown: Song | null = null;
     return { el, draw(t) {
-      const song = songs[[5, 2, 6][Math.floor(t / EACH) % 3]!]!;
-      if (song !== shown) { shown = song; slots.forEach((slot) => { slot.innerHTML = row(song); }); if (el.contains(here) || here.contains(el)) wear(song); }
-      bars.forEach((bar) => { bar.style.transform = `scaleX(${0.2 + (t % EACH) / EACH * 0.7})`; });
-      time.textContent = new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
+      const song = songs[[7, 0, 5][Math.floor(t / EACH) % 3]!]!;
+      if (song !== shown) { shown = song; slot.innerHTML = row(song); }
+      bar.style.transform = `scaleX(${0.2 + (t % EACH) / EACH * 0.7})`;
     } };
   }
 
@@ -248,7 +347,7 @@ export function start(root: HTMLElement): () => void {
 
   // ---- only what is on the screen gets drawn
   const eq = equaliser(root, still);
-  const scenes: Scene[] = [wheel(), gather(), stage(), band(), search(), lyrics(), { el: eq.area, draw: eq.draw }, playlists(), shared()];
+  const scenes: Scene[] = [platter(), gather(), stage(), floating(), phones(), band(), search(), lyrics(), { el: eq.area, draw: eq.draw }, playlists(), shared()];
   const visible = new Set<Element>();
   const sight = new IntersectionObserver((seen) => { for (const { isIntersecting, target } of seen) visible[isIntersecting ? 'add' : 'delete'](target); });
   for (const { el, draw } of scenes) { draw(0, 0); sight.observe(el); }
